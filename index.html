@@ -571,6 +571,10 @@
   }
   #detected-display a, .chk-status a, #mic-help a { color: #2C3E5D; font-weight: 700; }
 
+  /* Tuner-only mode (?tuner=1): no page title, no "start practising" buttons */
+  body.tuner-only h1, body.tuner-only .tagline, body.tuner-only .chk-actions { display: none; }
+  body.tuner-only #app { padding-top: 16px; }
+
   /* ═══ Microphone problem help ═══ */
   #mic-help {
     display: none; background: #fff8ec; border: 1.5px solid #C9A84C; border-radius: 10px;
@@ -2607,8 +2611,16 @@ buildModeToggle();
 buildLevelGrid();
 drawBoard(null, null);
 updateStringIndicator();
+// ?tuner=1 — the tuner on its own (for the "טיונר" icon in the lessons)
+if (URLP.get('tuner') === '1') {
+  document.body.classList.add('tuner-only');
+  document.title = 'טיונר לגיטרה — סול';
+  document.querySelector('.chk-title').textContent = 'טיונר לגיטרה';
+  document.querySelector('.chk-sub').textContent = 'הפעל את המיקרופון, נגן כל מיתר פתוח וכוון עד שהוא נהיה ירוק.';
+  showCheck();
+}
 // First visit on this device: check the microphone and tuning before practising
-(() => {
+else (() => {
   let done = false;
   try { done = localStorage.getItem(CHECK_KEY) === '1'; } catch (e) {}
   if (!done || URLP.get('check') === '1') showCheck();
