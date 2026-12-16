@@ -1123,7 +1123,9 @@ let lastFrameTime  = 0;  // performance.now() of the previous detection frame
 // Sequence mode
 let seqNotes       = [];
 let seqIdx         = 0;
-let currentSeqMode = (MELODIES.find(m => m.id === URLP.get('song')) || {}).id || 'random';  // 'random' | melody id
+// ?song=mary (with stage=melody) opens that melody's screen directly
+const SONG_DIRECT = STAGE === 'melody' ? MELODIES.find(m => m.id === URLP.get('song')) || null : null;
+let currentSeqMode = SONG_DIRECT ? SONG_DIRECT.id : 'random';  // 'random' | melody id
 
 // ── Game / Exercise mode ──
 let gameMode      = 'ordered'; // 'ordered' | 'free' | 'game'
@@ -2887,7 +2889,8 @@ function finishCheck() {
   if (listening) stopMic();
   hideMicHelp();
   document.getElementById('check-screen').style.display = 'none';
-  document.getElementById('level-screen').style.display = 'block';
+  if (SONG_DIRECT && !song) startSong(SONG_DIRECT);
+  else document.getElementById('level-screen').style.display = 'block';
 }
 
 function openCheckFromGame() {
@@ -3145,6 +3148,7 @@ else (() => {
   let done = false;
   try { done = localStorage.getItem(CHECK_KEY) === '1'; } catch (e) {}
   if (!done || URLP.get('check') === '1') showCheck();
+  else if (SONG_DIRECT) startSong(SONG_DIRECT);   // a lesson that links one melody opens it right away
 })();
 </script>
 </body>
