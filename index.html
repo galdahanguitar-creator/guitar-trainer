@@ -1809,7 +1809,15 @@ async function toggleMic() {
 
 async function startMic() {
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
+    // Turn off the browser's voice processing. On Android Chrome it is on by default:
+    // noise suppression treats a sustained guitar note as noise and fades it out,
+    // and automatic gain control keeps changing the level. Both hurt pitch detection.
+    const voiceOff = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: voiceOff, video: false });
+    } catch (e) {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }
     audioCtx  = new (window.AudioContext || window.webkitAudioContext)();
     analyser  = audioCtx.createAnalyser();
     analyser.fftSize = 2048; // smaller = faster on mobile
@@ -1918,7 +1926,7 @@ function autoCorrelate(buf, sr) {
     let s = 0;
     const end = useN - lag;
     for (let j = 0; j < end; j++) s += sig[j] * sig[j + lag];
-    C[lag] = s;
+    C[lag] = s / end;   // per-sample average: long lags (low notes) are no longer penalised
   }
 
   // Global max in range
