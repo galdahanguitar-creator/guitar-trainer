@@ -81,6 +81,11 @@
       <input type="number" id="maxfret" min="3" max="12" value="12">
     </div>
     <div class="row">
+      <label class="title">תווים</label>
+      <label class="chip"><input type="radio" name="notes" value="natural" checked> טבעיים בלבד</label>
+      <label class="chip"><input type="radio" name="notes" value="all"> כולל ♯ ו־♭</label>
+    </div>
+    <div class="row">
       <label class="title">חמשה</label>
       <label class="chip"><input type="radio" name="notation" value="none" checked> בלי</label>
       <label class="chip"><input type="radio" name="notation" value="show"> שם תו וחמשה</label>
@@ -159,6 +164,7 @@ function build() {
     const s = listParam(vals('str'), 6); if (s) p.set('strings', s);
     const mf = parseInt(document.getElementById('maxfret').value);
     if (mf && mf < 12) p.set('maxfret', mf);
+    if (val('notes') === 'all') p.set('notes', 'all');
     if (val('notation') !== 'none') p.set('notation', val('notation'));
   } else {
     p.set('stage', 'melody');

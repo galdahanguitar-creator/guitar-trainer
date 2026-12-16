@@ -750,6 +750,8 @@ function parseUnlockedStrings() {
 }
 const UNLOCKED_STRINGS = parseUnlockedStrings();
 const NATURALS_ONLY    = new URLSearchParams(window.location.search).get('naturals') === 'true';
+// ?notes=all — include sharps/flats in the note trainer (default: natural notes only)
+const NOTES_ALL        = new URLSearchParams(window.location.search).get('notes') === 'all';
 const NOTATION         = new URLSearchParams(window.location.search).get('notation') || 'none';
 const MAX_FRET_PARAM   = (() => { const v = parseInt(new URLSearchParams(window.location.search).get('maxfret')); return isNaN(v) ? 12 : v; })();
 
@@ -906,7 +908,13 @@ function buildLevelGrid() {
 // ═══════════════════════════════════════════════
 
 function progressKey(level, mode) {
-  const ctx = STAGE === 'penta' ? 'penta-' + KEY_PC : STAGE;
+  let ctx = STAGE === 'penta' ? 'penta-' + KEY_PC : STAGE;
+  // Different note sets get their own best score (only non-default ones get a
+  // suffix, so best scores already saved under the default key are kept).
+  if (STAGE !== 'penta') {
+    if (MAX_FRET_PARAM < 12) ctx += '-f' + MAX_FRET_PARAM;
+    if (NOTES_ALL) ctx += '-all';
+  }
   return 'gt:' + ctx + ':' + level + ':' + (mode || gameMode);
 }
 function getBest(level, mode) {
@@ -1086,8 +1094,17 @@ function getNote(str, fret)   { return midiNote(OPEN_MIDI[str - 1] + fret); }
 
 function displayNoteName(target) {
   if (!target) return '—';
-  if (target.fret === 12 && STAGE !== 'penta') return target.name + ' גבוה';
-  return target.name;
+  const n = target.label || target.name;
+  if (target.fret === 12 && STAGE !== 'penta') return n + ' גבוה';
+  return n;
+}
+
+// Flat spelling of the five accidentals (HE_NOTES spells them as sharps)
+const HE_FLATS = { 1:'רה♭', 3:'מי♭', 6:'סול♭', 8:'לה♭', 10:'סי♭' };
+// Label to show for a note: its sharp name, or its flat name when spelling = 'flat'
+function noteLabel(midi, spelling) {
+  const pc = ((midi % 12) + 12) % 12;
+  return (spelling === 'flat' && HE_FLATS[pc]) ? HE_FLATS[pc] : HE_NOTES[pc];
 }
 
 function activeStrings() {
@@ -1097,9 +1114,10 @@ function activeStrings() {
 function randomTarget() {
   const strs = activeStrings();
   const s = strs[Math.floor(Math.random() * strs.length)];
-  const f = Math.floor(Math.random() * (MAX_FRET + 1));
+  const f = Math.floor(Math.random() * (Math.min(MAX_FRET, MAX_FRET_PARAM) + 1));
   const midi = OPEN_MIDI[s - 1] + f;
-  return { name: midiNote(midi), string: s, fret: f, midi };
+  // Accidentals get a random spelling, so both ♯ and ♭ names get practised
+  return { name: midiNote(midi), label: noteLabel(midi, Math.random() < 0.5 ? 'sharp' : 'flat'), string: s, fret: f, midi };
 }
 
 // All positions of a note name on given strings (frets 0-12)
@@ -1378,12 +1396,12 @@ function buildOrderedSeq() {
     return;
   }
 
-  // Collect all natural notes across all active strings
+  // Collect the notes across all active strings: naturals, or every note with ?notes=all
   const allNotes = [];
   activeStrings().forEach(s => {
     for (let f = 0; f <= Math.min(MAX_FRET, MAX_FRET_PARAM); f++) {
       const midi = OPEN_MIDI[s - 1] + f;
-      if (isNatural(midi)) allNotes.push({ name: midiNote(midi), string: s, fret: f, midi });
+      if (NOTES_ALL || isNatural(midi)) allNotes.push({ name: midiNote(midi), string: s, fret: f, midi });
     }
   });
 
@@ -1396,8 +1414,11 @@ function buildOrderedSeq() {
   });
 
   orderedAscLen = asc.length;
-  // Ascending then descending (full scale up and back down)
-  orderedSeq = [...asc, ...[...asc].reverse()];
+  // Ascending then descending (full scale up and back down).
+  // Accidentals follow the usual convention: sharps going up, flats coming down.
+  const up   = asc.map(n => ({ ...n, label: noteLabel(n.midi, 'sharp') }));
+  const down = [...asc].reverse().map(n => ({ ...n, label: noteLabel(n.midi, 'flat') }));
+  orderedSeq = [...up, ...down];
 }
 
 function updateOrderedHUD() {
@@ -1552,7 +1573,7 @@ function nextNote() {
     do { t = pentaNotes[Math.floor(Math.random() * pentaNotes.length)]; }
     while (targetNote && pentaNotes.length > 1 && t.midi === targetNote.midi);
   } else {
-    const pick = (gameMode === 'free' || gameMode === 'game') ? randomNaturalTarget : (NATURALS_ONLY ? randomNaturalTarget : randomTarget);
+    const pick = NOTES_ALL ? randomTarget : randomNaturalTarget;
     do { t = pick(); } while (targetNote && t.name === targetNote.name);
   }
   targetNote = t;
@@ -1861,7 +1882,7 @@ function drawBoard(state, played) {
       svg.appendChild(svgEl('text', {
         x:cx, y:cy+4, 'text-anchor':'middle', fill:'white',
         'font-size':9, 'font-weight':'bold', 'font-family':'Arial'
-      }, targetNote.name));
+      }, targetNote.label || targetNote.name));
 
       // icon badge
       const icon = state === 'correct' ? '✓' : '!';
