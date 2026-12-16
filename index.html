@@ -242,6 +242,8 @@
     padding: 4px 12px; font: inherit; cursor: pointer; }
   .chip-btn.active { background: #2C3E5D; border-color: #2C3E5D; color: #fff; }
   #song-bpm { unicode-bidi: isolate; color: #9AA5B4; font-size: 0.85em; }
+  .song-next { display: block; margin: 10px auto 2px; padding: 10px 14px; max-width: 520px; border-radius: 10px;
+    background: rgba(46,125,50,0.10); border: 1.5px solid #2e7d32; color: #1E2B42; font-size: 0.85em; font-weight: 600; }
   .song-legend { font-size: 0.75em; font-weight: 400; color: #4F5B6B; display: block; margin-top: 4px; }
   .song-legend b { font-weight: 700; }
   .song-hint-toggle { cursor: pointer; margin-inline-start: 10px; }
@@ -2265,6 +2267,14 @@ function scoreDueNotes(t) {
   return changed;
 }
 
+// ?next=2: after a good run in rhythm, send the student on to that exercise in the lesson
+// (the melody with the accompaniment). Shown only once 80% of the notes were right.
+function songNextLine(score) {
+  const next = parseInt(URLP.get('next'));
+  if (!next || score < 0.8) return '';
+  return '<span class="song-next">🎶 מעולה! עכשיו פתח את <b>תרגיל ' + next + '</b> ונגן את המנגינה עם הליווי.</span>';
+}
+
 // ?debug=1: for each note not marked on time, what the microphone heard around it
 function songDebugLine() {
   if (URLP.get('debug') !== '1') return '';
@@ -2319,6 +2329,7 @@ function finishSong() {
       st.innerHTML = (hit === N && c('ok') === N ? '🌟 ' : hit >= N * 0.8 ? '🎸 ' : '💪 ') + hit + ' מתוך ' + N + ' תווים נכונים' +
         '<span class="res-line">בזמן: ' + c('ok') + ' · מוקדם או מאוחר: ' + (c('early') + c('late')) +
         ' · תו שגוי: ' + c('wrong') + ' · פוספס: ' + c('miss') + '</span>' +
+        songNextLine(hit / N) +
         songDebugLine() +
         '<span class="song-legend"><b style="color:#2e7d32">ירוק</b> בזמן · <b style="color:#e08a00">כתום</b> מוקדם או מאוחר · <b style="color:#e53935">אדום</b> תו שגוי או פוספס</span>';
     }
