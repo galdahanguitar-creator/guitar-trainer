@@ -233,6 +233,29 @@
   }
   .celebrate { animation: pop 0.4s ease; }
 
+  /* ── Song panel ── */
+  #song-panel { text-align: center; }
+  .song-modes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .song-opts { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;
+    font-size: 0.9em; color: #4F5B6B; margin-bottom: 8px; }
+  .chip-btn { border: 1.5px solid #DDE3EB; background: #fff; color: #2C3E5D; border-radius: 16px;
+    padding: 4px 12px; font: inherit; cursor: pointer; }
+  .chip-btn.active { background: #2C3E5D; border-color: #2C3E5D; color: #fff; }
+  #song-bpm { unicode-bidi: isolate; color: #9AA5B4; font-size: 0.85em; }
+  .song-legend { font-size: 0.75em; font-weight: 400; color: #4F5B6B; display: block; margin-top: 4px; }
+  .song-legend b { font-weight: 700; }
+  .song-hint-toggle { cursor: pointer; margin-inline-start: 10px; }
+  #song-help { font-size: 0.92em; color: #4F5B6B; margin: 4px auto 8px; max-width: 560px; min-height: 1.3em; }
+  #song-staff-wrap { background: #fff; border: 1px solid #DDE3EB; border-radius: 12px; padding: 8px 6px; margin: 0 auto 10px; }
+  #song-staff { width: 100%; height: auto; display: block; direction: ltr; }
+  #song-status { min-height: 2.2em; font-size: 1.15em; font-weight: 700; color: #2C3E5D; margin: 6px 0; }
+  #song-status .count { font-size: 1.8em; color: #C9A84C; }
+  #song-status .res-line { font-size: 0.85em; font-weight: 400; color: #4F5B6B; display: block; margin-top: 2px; }
+  #song-go { background: #C9A84C; color: #1E2B42; border: none; border-radius: 10px; font: inherit; font-weight: 800;
+    font-size: 1.05em; padding: 12px 40px; cursor: pointer; margin-bottom: 12px; }
+  #song-go.stop { background: #2C3E5D; color: #fff; }
+  body.song-mode .prompt-card, body.song-mode #feedback-zone, body.song-mode #mic-btn { display: none; }
+
   .mode-toggle {
     display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;
   }
@@ -688,6 +711,26 @@
       <div id="level-label"></div>
     </div>
 
+    <!-- Song panel (melody stage: listen / note by note / in rhythm) -->
+    <div id="song-panel" style="display:none;">
+      <div class="song-modes">
+        <button class="mode-btn" id="song-m-listen" onclick="setSongMode('listen')">🎧 הקשבה</button>
+        <button class="mode-btn" id="song-m-step" onclick="setSongMode('step')">🎯 תו אחרי תו</button>
+        <button class="mode-btn" id="song-m-rhythm" onclick="setSongMode('rhythm')">⏱️ בקצב</button>
+      </div>
+      <div class="song-opts">
+        <span class="song-opt-label">מהירות:</span>
+        <button class="chip-btn" id="song-sp-0.7" onclick="setSongSpeed(0.7)">🐢 איטי</button>
+        <button class="chip-btn" id="song-sp-1" onclick="setSongSpeed(1)">רגיל</button>
+        <bdi id="song-bpm" dir="ltr"></bdi>
+        <label class="song-hint-toggle"><input type="checkbox" id="song-hint" checked onchange="songHintChanged()"> הראה מיקום על הצוואר</label>
+      </div>
+      <div id="song-help"></div>
+      <div id="song-staff-wrap"><svg id="song-staff"></svg></div>
+      <div id="song-status"></div>
+      <button id="song-go" onclick="songGo()">▶ התחל</button>
+    </div>
+
     <div class="prompt-card">
       <div class="prompt-label">נגן את התו:</div>
       <div class="prompt-body">
@@ -855,7 +898,7 @@ function buildLevelGrid() {
         const btn = document.createElement('button');
         btn.className = 'lvl-btn all-btn';
         btn.innerHTML = '<span class="sname">' + melody.name + '</span><span class="sdesc">' + melody.desc + ' — ' + melody.notes.length + ' תווים</span>';
-        btn.onclick = () => startSequence(melody.notes, melody.name);
+        btn.onclick = () => startSong(melody);
         grid.appendChild(btn);
       }
     }
@@ -959,24 +1002,34 @@ const OPEN_MIDI = [64, 59, 55, 50, 45, 40];
 
 const STAGE = new URLSearchParams(window.location.search).get('stage') || 'basic';
 
+// Melodies from the "ליווי תווים" course. Written as tab: "string:fret/beats" (beats default 1),
+// bars separated by "|". Taken from the course PDFs (Notes3Ex1 = למרי טלה קטן).
+function parseTab(tab) {
+  const notes = [];
+  tab.split('|').forEach((bar, b) => {
+    bar.trim().split(/\s+/).filter(Boolean).forEach(tok => {
+      const m = tok.match(/^(\d):(\d+)(?:\/([\d.]+))?$/);
+      if (!m) throw new Error('bad tab token ' + tok);
+      const string = +m[1], fret = +m[2], beats = m[3] ? parseFloat(m[3]) : 1;
+      const midi = OPEN_MIDI[string - 1] + fret;
+      notes.push({ string, fret, beats, midi, bar: b, name: HE_NOTES[((midi % 12) + 12) % 12], half: beats >= 2 });
+    });
+  });
+  let t = 0;
+  notes.forEach(n => { n.beat = t; t += n.beats; });
+  return notes;
+}
 const MELODIES = [
   {
-    id: 'yonatan',
-    name: '🎵 יונתן הקטן',
-    desc: 'דו דו סול סול לה לה סול... — מיתרים 1-2',
-    notes: [
-      {midi:60,string:2,fret:1},{midi:60,string:2,fret:1},
-      {midi:67,string:1,fret:3},{midi:67,string:1,fret:3},
-      {midi:69,string:1,fret:5},{midi:69,string:1,fret:5},
-      {midi:67,string:1,fret:3,half:true},
-      {midi:65,string:1,fret:1},{midi:65,string:1,fret:1},
-      {midi:64,string:1,fret:0},{midi:64,string:1,fret:0},
-      {midi:62,string:2,fret:3},{midi:62,string:2,fret:3},
-      {midi:60,string:2,fret:1,half:true}
-    ]
+    id: 'mary', name: '🎵 למרי טלה קטן', desc: 'מיתרים 1-2', tempo: 80, bpb: 4,
+    notes: parseTab('1:0 2:3 2:1 2:3 | 1:0 1:0 1:0/2 | 2:3 2:3 2:3/2 | 1:0 1:3 1:3/2 | ' +
+                    '1:0 2:3 2:1 2:3 | 1:0 1:0 1:0 1:0 | 2:3 2:3 1:0 2:3 | 2:1/4')
+  },
+  {
+    id: 'yonatan', name: '🎵 יונתן הקטן', desc: 'מיתרים 1-2', tempo: 80, bpb: 4,
+    notes: parseTab('2:1 2:1 1:3 1:3 | 1:5 1:5 1:3/2 | 1:1 1:1 1:0 1:0 | 2:3 2:3 2:1/2')
   }
 ];
-MELODIES.forEach(m => m.notes.forEach(n => { n.name = HE_NOTES[((n.midi%12)+12)%12]; }));
 const STRING_LABELS   = ['מיתר 1 (מי גבוה)', 'מיתר 2 (סי)', 'מיתר 3 (סול)', 'מיתר 4 (רה)', 'מיתר 5 (לה)', 'מיתר 6 (מי נמוך)'];
 const STRING_SHORT    = ['מי4','סי3','סול3','רה3','לה2','מי2'];
 const STRING_HE_FULL  = ['מי גבוה','סי','סול','רה','לה','מי נמוך'];
@@ -1070,7 +1123,7 @@ let lastFrameTime  = 0;  // performance.now() of the previous detection frame
 // Sequence mode
 let seqNotes       = [];
 let seqIdx         = 0;
-let currentSeqMode = 'random';  // 'random' | melody id
+let currentSeqMode = (MELODIES.find(m => m.id === URLP.get('song')) || {}).id || 'random';  // 'random' | melody id
 
 // ── Game / Exercise mode ──
 let gameMode      = 'ordered'; // 'ordered' | 'free' | 'game'
@@ -1711,6 +1764,7 @@ function updateScore() {
 
 function backToMenu() {
   stopMic();
+  if (song) stopSong();
   clearGameTimer();
   document.getElementById('game-screen').style.display    = 'none';
   document.getElementById('ordered-hud').style.display    = 'none';
@@ -1874,6 +1928,12 @@ function drawBoard(state, played) {
       const cx = fx(f);
       const cy = FB.y0 + (s-1)*sS;
 
+      if (state === 'hint') {
+        svg.appendChild(svgEl('circle', { cx, cy, r:12, fill:'#2C3E5D' }));
+        svg.appendChild(svgEl('text', { x:cx, y:cy+4, 'text-anchor':'middle', fill:'white',
+          'font-size':9, 'font-weight':'bold', 'font-family':'Arial' }, targetNote.label || targetNote.name));
+        return;
+      }
       const fill = state === 'correct' ? '#4caf50' : '#4caf50';  // both show green correct pos
       const shadow = state === 'correct' ? 'rgba(76,175,80,0.6)' : 'rgba(76,175,80,0.5)';
 
@@ -1900,6 +1960,461 @@ function drawBoard(state, played) {
     });
   }
 }
+
+// ═══════════════════════════════════════════════
+//  SONGS: listen / note by note / in rhythm
+// ═══════════════════════════════════════════════
+
+const SONG_ON_TIME_MS = 90;    // this close to the beat counts as "on time"
+const SONG_HIT_MS     = 200;   // this close still counts as the note, early or late
+const SONG_IN_LAT_MS  = 30;    // the microphone hears a pluck about this much after it happens
+const ONSET_RATIO     = 1.6;   // a new pluck: the level jumps this many times over the recent low
+const ONSET_MIN_RMS   = 0.008;
+const ONSET_GAP_MS    = 100;   // two plucks can't be closer than this
+const PITCH_WIN_MS    = 350;   // after a pluck, look this long for the note's pitch
+const PITCH_HOLD_MS   = 50;    // the right pitch must show this long in that window
+
+const SONG_HELP = {
+  listen: 'האזן למנגינה ועקוב אחרי התווים. התו שמתנגן מסומן בחמשה ועל הצוואר.',
+  step:   'נגן כל תו בתורו. המאמן מחכה לך, בלי לחץ של זמן.',
+  rhythm: 'אחרי ספירה של 4 פעימות, נגן עם המטרונום. כל תו נבדק: האם הוא נכון והאם הוא בזמן.'
+};
+const SONG_GO = { listen: '▶ השמע', step: '▶ התחל', rhythm: '▶ התחל בקצב' };
+const MARK_COLOR = { ok: '#2e7d32', early: '#e08a00', late: '#e08a00', fixed: '#e08a00', wrong: '#e53935', miss: '#e53935' };
+
+let song = null, songMode = 'listen', songSpeed = 1;
+let songRunning = false, songCtx = null, songTimer = null;
+let songT0 = 0;          // performance.now() when beat 0 of the melody is heard
+let songIdx = 0;         // the current note
+let songMarks = [];      // per note: null | ok | early | late | fixed | wrong | miss
+let songEvents = [];     // plucks heard: { t }
+let pitchFrames = [];    // pitch heard each frame while playing in rhythm: { t, midi, dt }
+let onsetRms = [], lastOnsetT = 0;
+let stepSetAt = 0, stepWrongShown = false;
+const pluckCache = {};
+let tickBuf = null;
+
+function songBeatMs() { return 60000 / (song.tempo * songSpeed); }
+function songTotalBeats() { const l = song.notes[song.notes.length - 1]; return l.beat + l.beats; }
+
+function startSong(m) {
+  song = m;
+  gameMode = 'song';
+  document.body.classList.add('song-mode');
+  document.getElementById('level-screen').style.display   = 'none';
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display    = 'block';
+  ['game-hud', 'ordered-hud', 'free-hud', 'seq-hud'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('song-panel').style.display = 'block';
+  document.getElementById('level-label').textContent = m.name;
+  setSongSpeed(songSpeed);
+  setSongMode(songMode);
+}
+
+function stopSong() {
+  stopSongRun();
+  document.body.classList.remove('song-mode');
+  document.getElementById('song-panel').style.display = 'none';
+  song = null;
+  gameMode = 'ordered';
+}
+
+function resetSongRun() {
+  songIdx = 0;
+  songMarks = song.notes.map(() => null);
+  songEvents = []; pitchFrames = [];
+  onsetRms = []; lastOnsetT = 0;
+  confirmMs = 0; wrongMs = 0; lastWrong = -1; stepWrongShown = false;
+  scoreOk = 0; scoreBad = 0; updateScore();
+}
+
+function setSongMode(mode) {
+  stopSongRun();
+  songMode = mode;
+  ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
+  document.getElementById('song-help').textContent = SONG_HELP[mode];
+  document.querySelectorAll('#song-panel .song-opts .chip-btn, .song-opt-label, #song-bpm')
+    .forEach(e => e.style.display = mode === 'step' ? 'none' : '');
+  document.getElementById('song-status').textContent = '';
+  resetSongRun();
+  renderSongStaff();
+  songBoard();
+}
+
+function setSongSpeed(x) {
+  stopSongRun();
+  songSpeed = x;
+  [0.7, 1].forEach(v => document.getElementById('song-sp-' + v).classList.toggle('active', v === x));
+  document.getElementById('song-bpm').textContent = '♩ = ' + Math.round(song.tempo * x);
+}
+
+function songHintChanged() { songBoard(); }
+
+function songBoard() {
+  if (!song) return;
+  targetNote = song.notes[Math.min(songIdx, song.notes.length - 1)];
+  drawBoard(document.getElementById('song-hint').checked ? 'hint' : null, null);
+}
+
+function setGo(running) {
+  const b = document.getElementById('song-go');
+  b.textContent = running ? '■ עצור' : SONG_GO[songMode];
+  b.classList.toggle('stop', running);
+}
+
+async function songGo() {
+  if (songRunning) { stopSongRun(); document.getElementById('song-status').textContent = ''; return; }
+  resetSongRun();
+  document.getElementById('song-status').textContent = '';
+  if (songMode === 'listen') startListen();
+  else if (songMode === 'step') await startStep();
+  else await startRhythm();
+}
+
+function stopSongRun() {
+  songRunning = false;
+  if (songTimer) cancelAnimationFrame(songTimer);
+  songTimer = null;
+  if (songCtx) { songCtx.close(); songCtx = null; }
+  if (song) setGo(false);
+}
+
+// ── Sound: a plucked string (Karplus-Strong) and a metronome tick ──────────────
+function pluckBuffer(midi, sr) {
+  const key = midi + '@' + sr;
+  if (pluckCache[key]) return pluckCache[key];
+  const f = midiFreq(midi);
+  const len = Math.floor(sr * 4.6);
+  const buf = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 1 });
+  const d = buf.getChannelData(0);
+  const N = Math.max(2, Math.round(sr / f - 0.5));  // the loop filter adds half a sample
+  const ring = new Float32Array(N);
+  let prev = 0;
+  for (let i = 0; i < N; i++) { prev = prev * 0.5 + (Math.random() * 2 - 1) * 0.5; ring[i] = prev; }
+  let idx = 0;
+  for (let i = 0; i < len; i++) {
+    const a = ring[idx], b = ring[(idx + 1) % N];
+    d[i] = a * 0.7;
+    ring[idx] = 0.9965 * 0.5 * (a + b);
+    idx = (idx + 1) % N;
+  }
+  return (pluckCache[key] = buf);
+}
+
+function songTick(t, accent) {
+  // A short burst of filtered noise: it has no pitch, so the detector never mistakes it for a note
+  if (!tickBuf || tickBuf.sampleRate !== songCtx.sampleRate) {
+    const len = Math.floor(songCtx.sampleRate * 0.03);
+    tickBuf = new AudioBuffer({ length: len, sampleRate: songCtx.sampleRate, numberOfChannels: 1 });
+    const d = tickBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len / 5));
+  }
+  const src = songCtx.createBufferSource();
+  src.buffer = tickBuf;
+  const hp = songCtx.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = accent ? 2000 : 3200;
+  const g = songCtx.createGain();
+  g.gain.value = accent ? 1 : 0.6;
+  src.connect(hp); hp.connect(g); g.connect(songCtx.destination);
+  src.start(t);
+}
+
+function newSongCtx() {
+  songCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (songCtx.state === 'suspended') songCtx.resume();
+}
+
+// perf time (ms) at which an audio time is heard
+function heardAt(audioT) {
+  const outLat = songCtx.outputLatency || songCtx.baseLatency || 0;
+  return performance.now() + (audioT - songCtx.currentTime + outLat) * 1000;
+}
+
+// ── 1. Listen ──────────────────────────────────────────────────────────────────
+function startListen() {
+  newSongCtx();
+  const bm = songBeatMs() / 1000;
+  const a0 = songCtx.currentTime + 0.3;
+  song.notes.forEach(n => {
+    const t = a0 + n.beat * bm, end = t + n.beats * bm;
+    const src = songCtx.createBufferSource();
+    src.buffer = pluckBuffer(n.midi, songCtx.sampleRate);
+    const g = songCtx.createGain();
+    g.gain.setValueAtTime(0.9, t);
+    g.gain.setValueAtTime(0.9, end - 0.04);
+    g.gain.linearRampToValueAtTime(0, end);   // damp it so repeated notes are heard apart
+    src.connect(g); g.connect(songCtx.destination);
+    src.start(t); src.stop(end + 0.02);
+  });
+  songT0 = heardAt(a0);
+  songRunning = true; setGo(true);
+  songLoop();
+}
+
+// ── 2. Note by note ────────────────────────────────────────────────────────────
+async function startStep() {
+  if (!listening) await startMic();
+  if (!listening) return;
+  stepSetAt = performance.now();
+  songRunning = true; setGo(true);
+  stepStatus();
+  renderSongStaff(); songBoard();
+}
+
+function stepStatus(msg) {
+  document.getElementById('song-status').innerHTML = msg ||
+    ('תו ' + (songIdx + 1) + ' מתוך ' + song.notes.length);
+}
+
+function stepFrame(freq, loud, dt, now) {
+  const n = song.notes[songIdx];
+  const prev = song.notes[songIdx - 1];
+  // The same note again: the old one is still ringing, so wait for a new pluck
+  const needsPluck = prev && prev.midi === n.midi;
+  if (freq > 0 && loud) {
+    const det = freqToMidi(freq);
+    if (det === n.midi) {
+      if (needsPluck && lastOnsetT <= stepSetAt) { confirmMs = 0; return; }
+      confirmMs += dt; wrongMs = 0;
+      if (confirmMs >= CONFIRM_MS) stepCorrect(now);
+    } else {
+      confirmMs = 0;
+      if (now - stepSetAt < GRACE_MS) return;   // the previous note may still ring
+      if (det === lastWrong) { wrongMs += dt; if (wrongMs >= WRONG_MS) stepWrong(det); }
+      else { lastWrong = det; wrongMs = dt; }
+    }
+  } else if (!loud) confirmMs = 0;
+}
+
+function stepCorrect(now) {
+  songMarks[songIdx] = stepWrongShown ? 'fixed' : 'ok';
+  if (!stepWrongShown) { scoreOk++; updateScore(); }
+  songIdx++;
+  confirmMs = 0; wrongMs = 0; lastWrong = -1; stepWrongShown = false;
+  stepSetAt = now;
+  if (songIdx >= song.notes.length) { finishSong(); return; }
+  stepStatus();
+  renderSongStaff(); songBoard();
+}
+
+function stepWrong(det) {
+  wrongMs = 0;
+  if (!stepWrongShown) { stepWrongShown = true; scoreBad++; updateScore(); }
+  const n = song.notes[songIdx];
+  stepStatus('נגנת ' + midiNote(det) + ', צריך ' + n.name + ' <span class="res-line">הנה המיקום על הצוואר</span>');
+  targetNote = n;
+  drawBoard('wrong', null);
+}
+
+// ── 3. In rhythm ───────────────────────────────────────────────────────────────
+async function startRhythm() {
+  if (!listening) await startMic();
+  if (!listening) return;
+  newSongCtx();
+  const bm = songBeatMs() / 1000;
+  const a0 = songCtx.currentTime + 0.4 + song.bpb * bm;   // beat 0, after one bar of count-in
+  for (let b = -song.bpb; b < songTotalBeats(); b++) songTick(a0 + b * bm, ((b % song.bpb) + song.bpb) % song.bpb === 0);
+  songT0 = heardAt(a0);
+  songRunning = true; setGo(true);
+  songLoop();
+}
+
+// How long the given pitch was heard between from and to (ms)
+function pitchHeld(midi, from, to) {
+  let ms = 0;
+  pitchFrames.forEach(f => { if (f.t >= from && f.t <= to && f.midi === midi) ms += f.dt; });
+  return ms;
+}
+function anyPitch(from, to) { return pitchFrames.some(f => f.t >= from && f.t <= to); }
+
+// A note is judged by two things, separately:
+//   timing: the pluck (a jump in level) closest to its beat
+//   pitch:  whether its note was heard steadily in the third of a second after that pluck.
+// Reading the pitch only right at the attack failed on real guitars: an open string, or
+// the previous note still ringing, sounds like another pitch for the first moments.
+function scoreDueNotes(t) {
+  const beatMs = songBeatMs();
+  let changed = false;
+  for (let i = 0; i < song.notes.length; i++) {
+    if (songMarks[i]) continue;
+    const n = song.notes[i];
+    const nt = n.beat * beatMs;
+    const win = Math.min(PITCH_WIN_MS, n.beats * beatMs);
+    if (t < nt + SONG_HIT_MS + win + 30) break;   // its window is still open
+    const cands = songEvents
+      .filter(e => !e.used && Math.abs(e.t - songT0 - nt) <= SONG_HIT_MS)
+      .sort((a, b) => Math.abs(a.t - songT0 - nt) - Math.abs(b.t - songT0 - nt));
+    let mark = 'miss', used = null;
+    for (const e of cands) {
+      const from = e.t, to = e.t + win;
+      if (pitchHeld(n.midi, from, to) >= PITCH_HOLD_MS) {
+        const d = e.t - songT0 - nt;
+        mark = Math.abs(d) <= SONG_ON_TIME_MS ? 'ok' : (d < 0 ? 'early' : 'late');
+        used = e; break;
+      }
+      if (mark === 'miss' && anyPitch(from, to)) { mark = 'wrong'; used = e; }   // a note, but not this one
+    }
+    if (used) used.used = true;
+    songMarks[i] = mark;
+    if (mark === 'wrong' || mark === 'miss') scoreBad++; else scoreOk++;
+    changed = true;
+  }
+  if (changed) updateScore();
+  return changed;
+}
+
+// ?debug=1: for each note not marked on time, what the microphone heard around it
+function songDebugLine() {
+  if (URLP.get('debug') !== '1') return '';
+  const bm = songBeatMs();
+  const rows = song.notes.map((n, i) => {
+    if (songMarks[i] === 'ok') return null;
+    const nt = songT0 + n.beat * bm, ms = {};
+    pitchFrames.forEach(f => { if (f.t >= nt - SONG_HIT_MS && f.t <= nt + PITCH_WIN_MS) ms[f.midi] = (ms[f.midi] || 0) + f.dt; });
+    const heard = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m, v]) => midiNote(+m) + (Math.floor(m / 12) - 1) + ':' + Math.round(v)).join(' ');
+    const ev = songEvents.map(e => Math.round(e.t - nt)).filter(d => Math.abs(d) < 400).join(',');
+    return (i + 1) + ' ' + songMarks[i] + ' [' + n.name + (Math.floor(n.midi / 12) - 1) + '] ' + (heard || '—') + ' | ' + (ev || '—');
+  }).filter(Boolean);
+  return '<span class="res-line" dir="ltr" style="font-family:monospace;font-size:0.7em;text-align:left">' + (rows.join('<br>') || 'debug: all on time') + '</span>';
+}
+
+// Shared clock for listen and rhythm: moves the cursor and scores the notes
+function songLoop() {
+  if (!songRunning) return;
+  const t = performance.now() - songT0;
+  const beat = t / songBeatMs();
+  let changed = false;
+  if (songMode === 'rhythm') {
+    changed = scoreDueNotes(t);
+    const st = document.getElementById('song-status');
+    if (beat < 0) st.innerHTML = '<span class="count">' + (Math.floor(beat + song.bpb) + 1) + '</span>';
+    else if (st.textContent) st.textContent = '';
+  }
+  let idx = 0;
+  song.notes.forEach((n, i) => { if (n.beat <= beat + 1e-6) idx = i; });
+  if (idx !== songIdx) { songIdx = idx; changed = true; songBoard(); }
+  if (changed) renderSongStaff();
+  const endMs = songTotalBeats() * songBeatMs() + (songMode === 'rhythm' ? SONG_HIT_MS + PITCH_WIN_MS + 80 : 200);
+  if (t >= endMs) { finishSong(); return; }
+  songTimer = requestAnimationFrame(songLoop);
+}
+
+function finishSong() {
+  stopSongRun();
+  const N = song.notes.length;
+  const c = k => songMarks.filter(m => m === k).length;
+  const st = document.getElementById('song-status');
+  if (songMode === 'listen') {
+    st.innerHTML = 'רוצה לנגן אותה? בחר "תו אחרי תו".';
+    songIdx = 0;
+  } else {
+    stopMic();
+    if (songMode === 'step') {
+      st.innerHTML = '🎉 סיימת! ' + c('ok') + ' מתוך ' + N + ' בלי טעות' +
+        '<span class="res-line">אחרי שזה הולך בקלות, נסה "בקצב".</span>';
+    } else {
+      const hit = c('ok') + c('early') + c('late');
+      st.innerHTML = (hit === N && c('ok') === N ? '🌟 ' : hit >= N * 0.8 ? '🎸 ' : '💪 ') + hit + ' מתוך ' + N + ' תווים נכונים' +
+        '<span class="res-line">בזמן: ' + c('ok') + ' · מוקדם או מאוחר: ' + (c('early') + c('late')) +
+        ' · תו שגוי: ' + c('wrong') + ' · פוספס: ' + c('miss') + '</span>' +
+        songDebugLine() +
+        '<span class="song-legend"><b style="color:#2e7d32">ירוק</b> בזמן · <b style="color:#e08a00">כתום</b> מוקדם או מאוחר · <b style="color:#e53935">אדום</b> תו שגוי או פוספס</span>';
+    }
+  }
+  renderSongStaff(); songBoard();
+}
+
+// ── Pluck detection (every microphone frame while a song is open) ──────────────
+function songFrame(freq, rms, loud, dt, now) {
+  onsetRms.push(rms);
+  if (onsetRms.length > 8) onsetRms.shift();
+  const low = Math.min(...onsetRms.slice(0, -1));
+  const onset = onsetRms.length > 2 && rms > ONSET_MIN_RMS && rms > low * ONSET_RATIO && now - lastOnsetT > ONSET_GAP_MS;
+  if (onset) lastOnsetT = now;
+  if (!songRunning) return;
+  if (songMode === 'rhythm') {
+    if (onset) songEvents.push({ t: now - SONG_IN_LAT_MS });
+    if (freq > 0 && loud) pitchFrames.push({ t: now - SONG_IN_LAT_MS, midi: freqToMidi(freq), dt });
+  }
+  if (songMode === 'step') stepFrame(freq, loud, dt, now);
+}
+
+// ── Staff and tab, four bars to a line (two on a phone) ─────────────────────────
+function renderSongStaff() {
+  const svg = document.getElementById('song-staff');
+  if (!svg || !song) return;
+  svg.innerHTML = '';
+  const notes = song.notes, bpb = song.bpb;
+  const nBars = notes[notes.length - 1].bar + 1;
+  const perLine = window.innerWidth < 560 ? 2 : 4;
+  const nLines = Math.ceil(nBars / perLine);
+  const W = perLine === 2 ? 400 : 720, LINE_H = 150;
+  svg.setAttribute('viewBox', `0 0 ${W} ${nLines * LINE_H}`);
+  const LX1 = 6, LX2 = W - 8, X0 = LX1 + 66;
+  const barW = (LX2 - X0) / perLine;
+  const ink = '#1a1a1a';
+
+  for (let li = 0; li < nLines; li++) {
+    const yb = li * LINE_H + 78;        // bottom staff line
+    const tabTop = li * LINE_H + 100;   // first tab line
+    const barsHere = Math.min(perLine, nBars - li * perLine);
+    const xEnd = X0 + barsHere * barW;
+    for (let i = 0; i < 5; i++) svg.appendChild(svgEl('line', { x1: LX1, y1: yb - i * 10, x2: xEnd, y2: yb - i * 10, stroke: '#666', 'stroke-width': 1 }));
+    for (let s = 0; s < 6; s++) svg.appendChild(svgEl('line', { x1: LX1, y1: tabTop + s * 7, x2: xEnd, y2: tabTop + s * 7, stroke: '#9AA5B4', 'stroke-width': 0.8 }));
+    ['T', 'A', 'B'].forEach((ch, k) => svg.appendChild(svgEl('text', { x: LX1 + 8, y: tabTop + 10 + k * 11, 'font-size': 10, 'font-weight': 'bold', fill: '#4F5B6B', 'font-family': 'Arial' }, ch)));
+    if (_clefDataURL) svg.appendChild(svgEl('image', { x: LX1 - 2, y: yb - 50, width: 50, height: 100, href: _clefDataURL, preserveAspectRatio: 'xMinYMin meet' }));
+    if (li === 0) {
+      svg.appendChild(svgEl('text', { x: LX1 + 52, y: yb - 21, 'font-size': 19, 'font-weight': 'bold', 'font-family': 'Georgia,serif', 'text-anchor': 'middle', fill: ink }, String(bpb)));
+      svg.appendChild(svgEl('text', { x: LX1 + 52, y: yb - 1, 'font-size': 19, 'font-weight': 'bold', 'font-family': 'Georgia,serif', 'text-anchor': 'middle', fill: ink }, '4'));
+    }
+    for (let b = 1; b <= barsHere; b++) {
+      const x = X0 + b * barW;
+      const last = li * perLine + b === nBars;
+      [[yb - 40, yb], [tabTop, tabTop + 35]].forEach(([y1, y2]) => {
+        if (last) {
+          svg.appendChild(svgEl('line', { x1: x - 4, y1, x2: x - 4, y2, stroke: '#555', 'stroke-width': 1.2 }));
+          svg.appendChild(svgEl('line', { x1: x - 1, y1, x2: x - 1, y2, stroke: '#333', 'stroke-width': 2.5 }));
+        } else svg.appendChild(svgEl('line', { x1: x, y1, x2: x, y2, stroke: '#555', 'stroke-width': 1.2 }));
+      });
+    }
+  }
+
+  notes.forEach((n, i) => {
+    const li = Math.floor(n.bar / perLine);
+    const yb = li * LINE_H + 78, tabTop = li * LINE_H + 100;
+    const barX = X0 + (n.bar % perLine) * barW;
+    const x = barX + 16 + (n.beat - n.bar * bpb) * ((barW - 24) / bpb);
+    let st = midiToStaffStep(n.midi + 12), acc = '';
+    if (st === null) { st = midiToStaffStep(n.midi + 11); acc = '♯'; }
+    const y = yb - st * 5;
+    const mark = songMarks[i];
+    const color = mark ? MARK_COLOR[mark] : ink;
+    const current = i === songIdx && (songRunning || songMode !== 'rhythm');
+
+    if (current) {
+      svg.appendChild(svgEl('rect', { x: x - 11, y: yb - 58, width: 22, height: 132, rx: 6, fill: 'rgba(201,168,76,0.22)' }));
+    }
+    for (let s = -2; s >= st; s -= 2) svg.appendChild(svgEl('line', { x1: x - 10, y1: yb - s * 5, x2: x + 10, y2: yb - s * 5, stroke: '#888', 'stroke-width': 0.9 }));
+    for (let s = 10; s <= st; s += 2) svg.appendChild(svgEl('line', { x1: x - 10, y1: yb - s * 5, x2: x + 10, y2: yb - s * 5, stroke: '#888', 'stroke-width': 0.9 }));
+    if (acc) svg.appendChild(svgEl('text', { x: x - 14, y: y + 4, 'font-size': 12, fill: color, 'text-anchor': 'middle' }, acc));
+    const hollow = n.beats >= 2;
+    svg.appendChild(svgEl('ellipse', { cx: x, cy: y, rx: 6, ry: 4.4, transform: `rotate(-15 ${x} ${y})`,
+      fill: hollow ? '#fff' : color, stroke: color, 'stroke-width': hollow ? 1.8 : 0 }));
+    if (n.beats === 3 || n.beats === 1.5) svg.appendChild(svgEl('circle', { cx: x + 10, cy: y - (st % 2 === 0 ? 3 : 0), r: 1.6, fill: color }));
+    if (n.beats < 4) {
+      const up = st < 4;
+      const sx = up ? x + 5.6 : x - 5.6;
+      svg.appendChild(svgEl('line', { x1: sx, y1: y, x2: sx, y2: up ? y - 30 : y + 30, stroke: color, 'stroke-width': 1.4 }));
+      if (n.beats <= 0.5) svg.appendChild(svgEl('path', { d: up ? `M${sx} ${y - 30} q 8 8 6 18` : `M${sx} ${y + 30} q 8 -8 6 -18`, stroke: color, fill: 'none', 'stroke-width': 1.4 }));
+    }
+    // Tab number on its string
+    const ty = tabTop + (n.string - 1) * 7;
+    const label = String(n.fret);
+    svg.appendChild(svgEl('rect', { x: x - 4 - (label.length - 1) * 3, y: ty - 5, width: 8 + (label.length - 1) * 6, height: 10, fill: '#fff' }));
+    svg.appendChild(svgEl('text', { x, y: ty + 3.5, 'font-size': 10, 'font-weight': 'bold', 'text-anchor': 'middle', fill: color, 'font-family': 'Arial' }, label));
+  });
+}
+window.addEventListener('resize', () => { if (song) renderSongStaff(); });
 
 // ═══════════════════════════════════════════════
 //  SOUND FEEDBACK
@@ -2022,6 +2537,12 @@ function detectLoop() {
 
   if (checkActive) {
     checkFrame(freq > 0 ? refinePitch(buf, audioCtx.sampleRate, freq) : freq, rms, LOUD, dt);
+    raf = requestAnimationFrame(detectLoop);
+    return;
+  }
+
+  if (gameMode === 'song') {
+    songFrame(freq, rms, LOUD, dt, now);
     raf = requestAnimationFrame(detectLoop);
     return;
   }

@@ -99,6 +99,14 @@
       <label class="title">מיתרים פתוחים</label>
       <span id="str-boxes-m"></span>
     </div>
+    <div class="row">
+      <label class="title" for="song">מנגינה</label>
+      <select id="song">
+        <option value="">כל המנגינות (התלמיד בוחר)</option>
+        <option value="mary">למרי טלה קטן</option>
+        <option value="yonatan">יונתן הקטן</option>
+      </select>
+    </div>
   </section>
 
   <section>
@@ -169,6 +177,7 @@ function build() {
   } else {
     p.set('stage', 'melody');
     const s = listParam(vals('strm'), 6); if (s) p.set('strings', s);
+    if (document.getElementById('song').value) p.set('song', document.getElementById('song').value);
   }
   if (document.getElementById('embed').checked) p.set('embed', '1');
 
