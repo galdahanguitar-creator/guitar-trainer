@@ -932,10 +932,12 @@ let orderedIdx    = 0;
 let orderedAscLen = 0;
 
 // Detection accumulators
-let confirmCount   = 0;  // frames where correct note detected
-let wrongCount     = 0;  // frames where same wrong note held
+// All measured in milliseconds, so the result is the same on 60Hz and 120Hz screens.
+let confirmMs      = 0;  // time the correct note has been held
+let wrongMs        = 0;  // time the same wrong note has been held
 let lastWrong      = -1; // MIDI of last wrong note (-1 = none)
-let graceFr        = 0;  // grace frames after new note shown
+let graceMs        = 0;  // grace time left after a new note is shown
+let lastFrameTime  = 0;  // performance.now() of the previous detection frame
 
 // Sequence mode
 let seqNotes       = [];
@@ -952,9 +954,11 @@ const GAME_SECS   = 10;
 
 const FREE_TOTAL   = 15;  // notes in random mode before results
 
-const CONFIRM_THR  = 8;   // frames for "correct" (higher = fewer D/A false positives)
-const WRONG_THR    = 20;  // frames for "this is definitely wrong" (~0.33s)
-const GRACE_FR     = 25;  // ~0.4s grace after new note
+// Same timings the trainer had at 60fps (8 / 20 / 25 frames), now in real time.
+const CONFIRM_MS   = 133; // hold the right note this long for "correct" (higher = fewer D/A false positives)
+const WRONG_MS     = 333; // hold the same wrong note this long for "wrong"
+const GRACE_MS     = 417; // ignore sound this long after a new note (the previous note still rings)
+const MAX_FRAME_MS = 50;  // cap one frame's time, so a stalled or backgrounded tab can't jump a threshold
 
 // ═══════════════════════════════════════════════
 //  HELPERS
@@ -1438,10 +1442,10 @@ function nextNote() {
   targetNote = t;
 
   cooldown = false;
-  confirmCount = 0;
-  wrongCount   = 0;
+  confirmMs    = 0;
+  wrongMs      = 0;
   lastWrong    = -1;
-  graceFr      = GRACE_FR;
+  graceMs      = GRACE_MS;
 
   if (NOTATION === 'only' || gameMode === 'sequence') {
     document.getElementById('target-note').textContent = '';
@@ -1544,9 +1548,9 @@ function onWrong(played) {
     // sequence / ordered / free: show correct position, then retry
     setTimeout(() => {
       cooldown   = false;
-      wrongCount = 0;
+      wrongMs    = 0;
       lastWrong  = -1;
-      graceFr    = GRACE_FR;
+      graceMs    = GRACE_MS;
       showFeedback('', '');
       drawBoard(null, null);
     }, 3000);
@@ -1826,6 +1830,7 @@ async function startMic() {
     // iOS Safari: resume AudioContext after user gesture
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     listening = true;
+    lastFrameTime = 0;
     const btn = document.getElementById('mic-btn');
     btn.textContent = '🔴 עצור האזנה';
     btn.classList.add('on');
@@ -1848,6 +1853,11 @@ function stopMic() {
 
 function detectLoop() {
   if (!listening || !analyser) return;
+
+  // Real time since the previous frame (not "one frame"), capped
+  const now = performance.now();
+  const dt  = lastFrameTime ? Math.min(now - lastFrameTime, MAX_FRAME_MS) : 0;
+  lastFrameTime = now;
 
   const buf = new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(buf);
@@ -1874,24 +1884,24 @@ function detectLoop() {
     if (sameNameWrongOctave) displayText += ' — אוקטבה שגויה!';
     document.getElementById('detected-display').textContent = displayText;
 
-    if (graceFr > 0) { graceFr--; }
+    if (graceMs > 0) { graceMs -= dt; }
     else if (!cooldown) {
       if (midiMatch) {
-        confirmCount++;
-        wrongCount = 0; lastWrong = -1;
-        if (confirmCount >= CONFIRM_THR) onCorrect();
+        confirmMs += dt;
+        wrongMs = 0; lastWrong = -1;
+        if (confirmMs >= CONFIRM_MS) onCorrect();
       } else {
-        confirmCount = 0;
+        confirmMs = 0;
         if (detMidi === lastWrong) {
-          wrongCount++;
-          if (wrongCount >= WRONG_THR) onWrong(detName);
+          wrongMs += dt;
+          if (wrongMs >= WRONG_MS) onWrong(detName);
         } else {
-          lastWrong = detMidi; wrongCount = 1;
+          lastWrong = detMidi; wrongMs = dt;
         }
       }
     }
   } else if (!LOUD) {
-    if (!cooldown) { confirmCount = 0; wrongCount = 0; }
+    if (!cooldown) { confirmMs = 0; wrongMs = 0; }
     document.getElementById('detected-display').textContent = '';
   }
 
