@@ -244,6 +244,9 @@
   #song-bpm { unicode-bidi: isolate; color: #9AA5B4; font-size: 0.85em; }
   .song-next { display: block; margin: 10px auto 2px; padding: 10px 14px; max-width: 520px; border-radius: 10px;
     background: rgba(46,125,50,0.10); border: 1.5px solid #2e7d32; color: #1E2B42; font-size: 0.85em; font-weight: 600; }
+  .song-next-btn { display: block; margin: 8px auto 0; background: #2e7d32; color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font: inherit; font-weight: 800; cursor: pointer; }
+  .song-next-btn:hover { background: #256b29; }
   .song-legend { font-size: 0.75em; font-weight: 400; color: #4F5B6B; display: block; margin-top: 4px; }
   .song-legend b { font-weight: 700; }
   .song-hint-toggle { cursor: pointer; margin-inline-start: 10px; }
@@ -728,9 +731,9 @@
         <label class="song-hint-toggle"><input type="checkbox" id="song-hint" checked onchange="songHintChanged()"> הראה מיקום על הצוואר</label>
       </div>
       <div id="song-help"></div>
-      <div id="song-staff-wrap"><svg id="song-staff"></svg></div>
-      <div id="song-status"></div>
       <button id="song-go" onclick="songGo()">▶ התחל</button>
+      <div id="song-status"></div>
+      <div id="song-staff-wrap"><svg id="song-staff"></svg></div>
     </div>
 
     <div class="prompt-card">
@@ -2292,7 +2295,15 @@ function songTimingLine() {
 function songNextLine(score) {
   const next = parseInt(URLP.get('next'));
   if (!next || score < 0.8) return '';
+  // Inside a lesson the button asks the page to open that exercise (the lesson
+  // template listens for this message); on its own page it is just text.
+  if (window.parent !== window)
+    return '<span class="song-next">🎶 מעולה! עכשיו נגן את המנגינה עם הליווי.' +
+      '<button class="song-next-btn" onclick="openLessonExercise(' + next + ')">פתח את תרגיל ' + next + ' ←</button></span>';
   return '<span class="song-next">🎶 מעולה! עכשיו פתח את <b>תרגיל ' + next + '</b> ונגן את המנגינה עם הליווי.</span>';
+}
+function openLessonExercise(n) {
+  window.parent.postMessage({ type: 'solima-open-exercise', exercise: n }, '*');
 }
 
 // ?debug=1: for each note not marked on time, what the microphone heard around it
