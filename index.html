@@ -1973,7 +1973,7 @@ function drawBoard(state, played) {
 //  SONGS: listen / note by note / in rhythm
 // ═══════════════════════════════════════════════
 
-const SONG_ON_TIME_MS = 90;    // this close to the beat counts as "on time"
+const SONG_ON_TIME_MS = 120;   // this close to the beat counts as "on time" (90 was too strict at 90 bpm)
 const SONG_HIT_MS     = 200;   // this close still counts as the note, early or late
 const SONG_IN_LAT_MS  = 30;    // the microphone hears a pluck about this much after it happens
 const ONSET_RATIO     = 1.6;   // a new pluck: the level jumps this many times over the recent low
@@ -1995,6 +1995,7 @@ let songRunning = false, songCtx = null, songTimer = null;
 let songT0 = 0;          // performance.now() when beat 0 of the melody is heard
 let songIdx = 0;         // the current note
 let songMarks = [];      // per note: null | ok | early | late | fixed | wrong | miss
+let songOffsets = [];    // rhythm mode: ms from the beat to each right note (minus = before the click)
 let songEvents = [];     // plucks heard: { t }
 let pitchFrames = [];    // pitch heard each frame while playing in rhythm: { t, midi, dt }
 let onsetRms = [], lastOnsetT = 0;
@@ -2030,6 +2031,7 @@ function stopSong() {
 function resetSongRun() {
   songIdx = 0;
   songMarks = song.notes.map(() => null);
+  songOffsets = [];
   songEvents = []; pitchFrames = [];
   onsetRms = []; lastOnsetT = 0;
   confirmMs = 0; wrongMs = 0; lastWrong = -1; stepWrongShown = false;
@@ -2257,6 +2259,7 @@ function scoreDueNotes(t) {
       const from = e.t, to = e.t + win;
       if (pitchHeld(n.midi, from, to) >= PITCH_HOLD_MS) {
         const d = e.t - songT0 - nt;
+        songOffsets.push(d);
         mark = Math.abs(d) <= SONG_ON_TIME_MS ? 'ok' : (d < 0 ? 'early' : 'late');
         used = e; break;
       }
@@ -2269,6 +2272,19 @@ function scoreDueNotes(t) {
   }
   if (changed) updateScore();
   return changed;
+}
+
+// Which way the student tends to drift from the click, from the median of the right notes
+function songTimingLine() {
+  if (songOffsets.length < 4) return '';
+  const o = songOffsets.slice().sort((a, b) => a - b);
+  const med = o[Math.floor(o.length / 2)];
+  const sec = (Math.round(Math.abs(med) / 50) * 0.05).toFixed(2).replace(/0$/, '');
+  let txt;
+  if (Math.abs(med) < 40) txt = '👌 התזמון שלך מדויק: בדרך כלל ניגנת בדיוק על הקליק.';
+  else if (med > 0) txt = '⏳ בדרך כלל ניגנת קצת <b>אחרי</b> הקליק (בערך ' + sec + ' שנייה). נסה לנגן בדיוק איתו.';
+  else txt = '⚡ בדרך כלל ניגנת קצת <b>לפני</b> הקליק (בערך ' + sec + ' שנייה). נסה לא למהר.';
+  return '<span class="res-line">' + txt + '</span>';
 }
 
 // ?next=2: after a good run in rhythm, send the student on to that exercise in the lesson
@@ -2333,6 +2349,7 @@ function finishSong() {
       st.innerHTML = (hit === N && c('ok') === N ? '🌟 ' : hit >= N * 0.8 ? '🎸 ' : '💪 ') + hit + ' מתוך ' + N + ' תווים נכונים' +
         '<span class="res-line">בזמן: ' + c('ok') + ' · מוקדם או מאוחר: ' + (c('early') + c('late')) +
         ' · תו שגוי: ' + c('wrong') + ' · פוספס: ' + c('miss') + '</span>' +
+        songTimingLine() +
         songNextLine(hit / N) +
         songDebugLine() +
         '<span class="song-legend"><b style="color:#2e7d32">ירוק</b> בזמן · <b style="color:#e08a00">כתום</b> מוקדם או מאוחר · <b style="color:#e53935">אדום</b> תו שגוי או פוספס</span>';
