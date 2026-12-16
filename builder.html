@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בונה תרגילים — מאמן הגיטרה של סול</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; background: #F3F5F8; color: #1F2124; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 1.6em; font-weight: 900; color: #1E2B42; }
+  .sub { color: #4F5B6B; margin: 4px 0 24px; }
+  section { background: #fff; border: 1.5px solid #DDE3EB; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+  h2 { font-size: 1em; color: #4F5B6B; font-weight: 700; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .row:last-child { margin-bottom: 0; }
+  .row > label.title { width: 130px; color: #2C3E5D; font-size: 0.92em; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid #DDE3EB; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.92em; user-select: none; }
+  .chip:has(input:checked) { border-color: #C9A84C; background: rgba(201,168,76,0.15); color: #1E2B42; font-weight: 700; }
+  .chip input { accent-color: #C9A84C; }
+  select, input[type=number] { font-family: inherit; font-size: 0.95em; padding: 6px 10px; border: 1.5px solid #DDE3EB; border-radius: 8px; background: #fff; }
+  .hidden { display: none !important; }
+  textarea { width: 100%; direction: ltr; font-family: monospace; font-size: 0.82em; padding: 10px; border: 1.5px solid #DDE3EB; border-radius: 8px; resize: vertical; background: #fdfcfa; }
+  .out-label { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 6px; font-size: 0.9em; color: #2C3E5D; }
+  button, a.btn { font-family: inherit; font-size: 0.88em; border: none; border-radius: 8px; padding: 7px 14px; background: #C9A84C; color: #1E2B42; font-weight: 800; cursor: pointer; text-decoration: none; }
+  button.secondary, a.btn.secondary { background: #fff; color: #1E2B42; border: 1.5px solid #C9A84C; }
+  .note { font-size: 0.85em; color: #4F5B6B; line-height: 1.6; margin-top: 10px; }
+  .note b { color: #2C3E5D; }
+</style>
+</head>
+<body>
+<main>
+  <h1>בונה תרגילים לשיעור</h1>
+  <p class="sub">בוחרים את התרגיל ומעתיקים את הקוד לשיעור באתר.</p>
+
+  <section>
+    <h2>סוג התרגיל</h2>
+    <div class="row">
+      <label class="chip"><input type="radio" name="stage" value="penta" checked> פוזיציות פנטטוניות</label>
+      <label class="chip"><input type="radio" name="stage" value="basic"> קריאת תווים על הצוואר</label>
+      <label class="chip"><input type="radio" name="stage" value="melody"> מנגינות</label>
+    </div>
+  </section>
+
+  <section id="opt-penta">
+    <h2>הגדרות פנטטוני</h2>
+    <div class="row">
+      <label class="title" for="key">סולם (מינור)</label>
+      <select id="key">
+        <option value="A" selected>לה מינור (Am)</option>
+        <option value="E">מי מינור (Em)</option>
+        <option value="B">סי מינור (Bm)</option>
+        <option value="Fs">פה♯ מינור (F#m)</option>
+        <option value="Cs">דו♯ מינור (C#m)</option>
+        <option value="G">סול מינור (Gm)</option>
+        <option value="D">רה מינור (Dm)</option>
+        <option value="C">דו מינור (Cm)</option>
+        <option value="F">פה מינור (Fm)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="title">פוזיציות פתוחות</label>
+      <span id="pos-boxes"></span>
+    </div>
+    <div class="row">
+      <label class="title">תבנית על הצוואר</label>
+      <label class="chip"><input type="radio" name="box" value="show" checked> מוצגת</label>
+      <label class="chip"><input type="radio" name="box" value="hide"> מוסתרת (מהזיכרון)</label>
+    </div>
+  </section>
+
+  <section id="opt-basic" class="hidden">
+    <h2>הגדרות קריאת תווים</h2>
+    <div class="row">
+      <label class="title">מיתרים פתוחים</label>
+      <span id="str-boxes"></span>
+    </div>
+    <div class="row">
+      <label class="title" for="maxfret">עד סריג</label>
+      <input type="number" id="maxfret" min="3" max="12" value="12">
+    </div>
+    <div class="row">
+      <label class="title">חמשה</label>
+      <label class="chip"><input type="radio" name="notation" value="none" checked> בלי</label>
+      <label class="chip"><input type="radio" name="notation" value="show"> שם תו וחמשה</label>
+      <label class="chip"><input type="radio" name="notation" value="only"> רק חמשה</label>
+    </div>
+  </section>
+
+  <section id="opt-melody" class="hidden">
+    <h2>הגדרות מנגינות</h2>
+    <div class="row">
+      <label class="title">מיתרים פתוחים</label>
+      <span id="str-boxes-m"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>תצוגה</h2>
+    <div class="row">
+      <label class="chip"><input type="checkbox" id="embed" checked> בלי כותרת (לשיבוץ בשיעור)</label>
+    </div>
+    <div class="row">
+      <label class="title" for="height">גובה המסגרת</label>
+      <input type="number" id="height" min="500" max="1600" step="50" value="950"> פיקסלים
+    </div>
+  </section>
+
+  <section>
+    <h2>התוצאה</h2>
+    <div class="out-label"><span>קוד לשיבוץ בשיעור (בלוק HTML מותאם)</span><button onclick="copy('code')">העתק</button></div>
+    <textarea id="code" rows="5" readonly></textarea>
+    <div class="out-label"><span>קישור ישיר</span><span><button class="secondary" onclick="copy('url')">העתק</button> <a class="btn secondary" id="open" target="_blank">פתח לבדיקה</a></span></div>
+    <textarea id="url" rows="2" readonly></textarea>
+    <p class="note">
+      <b>חשוב:</b> המאמן מקשיב דרך המיקרופון, ולכן בקוד יש <span dir="ltr">allow="microphone"</span>. בלי זה הדפדפן יחסום את המיקרופון בתוך השיעור.<br>
+      <b>בוורדפרס:</b> בעורך השיעור מוסיפים בלוק "HTML מותאם" (או ווידג'ט HTML באלמנטור) ומדביקים את הקוד.<br>
+      <b>שיאים:</b> המאמן שומר לכל תלמיד את השיא שלו בכל תרגיל, בדפדפן שבו הוא מתרגל. במכשיר אחר השיאים מתחילים מאפס.
+    </p>
+  </section>
+</main>
+
+<script>
+const BASE = new URL('index.html', location.href).href;
+const HE_STRINGS = ['מי גבוה','סי','סול','רה','לה','מי נמוך'];
+
+function checkboxes(containerId, name, items) {
+  const c = document.getElementById(containerId);
+  items.forEach(([val, label]) => {
+    const l = document.createElement('label');
+    l.className = 'chip';
+    l.innerHTML = '<input type="checkbox" name="' + name + '" value="' + val + '" checked> ' + label;
+    c.appendChild(l);
+  });
+}
+checkboxes('pos-boxes', 'pos', [1,2,3,4,5].map(p => [p, String(p)]));
+checkboxes('str-boxes', 'str', [1,2,3,4,5,6].map(s => [s, s + ' ' + HE_STRINGS[s-1]]));
+checkboxes('str-boxes-m', 'strm', [1,2,3,4,5,6].map(s => [s, String(s)]));
+
+const val  = name => (document.querySelector('input[name="' + name + '"]:checked') || {}).value;
+const vals = name => [...document.querySelectorAll('input[name="' + name + '"]:checked')].map(i => i.value);
+
+function listParam(selected, total) {
+  return selected.length === 0 || selected.length === total ? null : selected.join(',');
+}
+
+function build() {
+  const stage = val('stage');
+  ['penta','basic','melody'].forEach(s => document.getElementById('opt-' + s).classList.toggle('hidden', s !== stage));
+
+  const p = new URLSearchParams();
+  if (stage === 'penta') {
+    p.set('stage', 'penta');
+    p.set('key', document.getElementById('key').value);
+    const pos = listParam(vals('pos'), 5); if (pos) p.set('pos', pos);
+    if (val('box') === 'hide') p.set('box', 'hide');
+  } else if (stage === 'basic') {
+    const s = listParam(vals('str'), 6); if (s) p.set('strings', s);
+    const mf = parseInt(document.getElementById('maxfret').value);
+    if (mf && mf < 12) p.set('maxfret', mf);
+    if (val('notation') !== 'none') p.set('notation', val('notation'));
+  } else {
+    p.set('stage', 'melody');
+    const s = listParam(vals('strm'), 6); if (s) p.set('strings', s);
+  }
+  if (document.getElementById('embed').checked) p.set('embed', '1');
+
+  const url = BASE + (p.toString() ? '?' + p.toString() : '');
+  const h = parseInt(document.getElementById('height').value) || 950;
+  document.getElementById('url').value = url;
+  document.getElementById('open').href = url;
+  document.getElementById('code').value =
+    '<iframe src="' + url + '" width="100%" height="' + h + '" style="border:0;max-width:860px;display:block;margin:0 auto;" allow="microphone" loading="lazy" title="מאמן גיטרה"></iframe>';
+}
+
+function copy(id) {
+  const el = document.getElementById(id);
+  el.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+  const btn = event.target; const t = btn.textContent;
+  btn.textContent = 'הועתק ✓'; setTimeout(() => btn.textContent = t, 1200);
+}
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', build));
+build();
+</script>
+</body>
+</html>
