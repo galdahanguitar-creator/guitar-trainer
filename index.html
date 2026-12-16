@@ -511,6 +511,83 @@
   #res-title { color: #1E2B42; }
   .score-box b, #level-label { color: #2C3E5D; }
   #vol-bar { background: #C9A84C !important; }
+
+  /* ═══ Check screen: microphone + tuner ═══ */
+  #check-screen { display: none; }
+  .chk-card {
+    background: #ffffff; border: 1px solid #DDE3EB; border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(30,43,66,0.06); padding: 22px 22px 20px;
+  }
+  .chk-title { color: #1E2B42; font-size: 1.35em; font-weight: 900; text-align: center; }
+  .chk-sub { color: #4F5B6B; text-align: center; margin: 6px 0 18px; font-size: 0.95em; }
+  .chk-step { border-top: 1px solid #DDE3EB; padding: 16px 0 6px; }
+  .chk-step-head { font-weight: 800; color: #2C3E5D; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .chk-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; background: #2C3E5D; color: #fff; font-size: 0.85em;
+  }
+  .chk-ok { color: #3d8c40; }
+  .chk-btn {
+    font-family: inherit; font-size: 1em; font-weight: 800; border: none; border-radius: 10px;
+    padding: 11px 26px; background: #C9A84C; color: #1E2B42; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(201,168,76,0.35); margin-bottom: 12px;
+  }
+  .chk-btn.on { background: #2C3E5D; color: #fff; box-shadow: none; }
+  #chk-vol-bar { height: 100%; width: 0%; background: #C9A84C; border-radius: 3px; transition: width 0.08s; }
+  .chk-status { min-height: 1.4em; color: #4F5B6B; font-size: 0.92em; line-height: 1.6; }
+  .chk-status.good { color: #3d8c40; font-weight: 700; }
+  .chk-status ul { margin: 6px 20px 0 0; }
+  .chk-hint { color: #4F5B6B; font-size: 0.9em; margin-bottom: 12px; }
+  #tuner-strings { display: flex; gap: 6px; direction: ltr; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .tn-str {
+    min-width: 62px; text-align: center; padding: 6px 4px; border-radius: 8px;
+    border: 1.5px solid #DDE3EB; background: #F3F5F8; color: #4F5B6B; font-size: 0.82em; line-height: 1.3;
+  }
+  .tn-str b { display: block; font-size: 1.15em; color: #2C3E5D; }
+  .tn-str.active { border-color: #C9A84C; background: rgba(201,168,76,0.12); }
+  .tn-str.done { border-color: #3d8c40; background: rgba(61,140,64,0.1); }
+  .tn-str.done b { color: #3d8c40; }
+  #tuner-readout { text-align: center; padding: 6px 0 4px; }
+  #tuner-readout.idle { opacity: 0.45; }
+  #tuner-note { font-size: 2.4em; font-weight: 900; color: #2C3E5D; line-height: 1.1; min-height: 1.1em; }
+  .tuner-scale {
+    position: relative; height: 34px; margin: 10px auto 4px; max-width: 420px; direction: ltr;
+    background: linear-gradient(90deg, #F3F5F8 0%, #F3F5F8 42%, rgba(61,140,64,0.18) 42%, rgba(61,140,64,0.18) 58%, #F3F5F8 58%);
+    border: 1px solid #DDE3EB; border-radius: 8px;
+  }
+  .tuner-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #3d8c40; transform: translateX(-1px); }
+  #tuner-needle {
+    position: absolute; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; left: 50%;
+    background: #2C3E5D; transform: translateX(-3px); transition: left 0.1s, background 0.2s; display: none;
+  }
+  #tuner-needle.ok { background: #3d8c40; }
+  .tuner-labels { display: flex; justify-content: space-between; max-width: 420px; margin: 0 auto; direction: ltr; font-size: 0.78em; color: #4F5B6B; }
+  #tuner-msg { min-height: 1.5em; margin-top: 8px; font-weight: 700; color: #2C3E5D; }
+  #tuner-msg.ok { color: #3d8c40; }
+  .chk-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid #DDE3EB; padding-top: 18px; margin-top: 10px; }
+  .chk-link {
+    display: block; margin: 18px auto 0; background: none; border: none; font-family: inherit;
+    color: #2C3E5D; font-size: 0.92em; text-decoration: underline; cursor: pointer;
+  }
+  #detected-display a, .chk-status a, #mic-help a { color: #2C3E5D; font-weight: 700; }
+
+  /* ═══ Microphone problem help ═══ */
+  #mic-help {
+    display: none; background: #fff8ec; border: 1.5px solid #C9A84C; border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 16px; line-height: 1.65; color: #1F2124;
+  }
+  #mic-help h3 { color: #1E2B42; font-size: 1.05em; margin-bottom: 6px; }
+  #mic-help ul { margin: 6px 20px 10px 0; font-size: 0.93em; }
+  #mic-help .mh-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  #mic-help button { font-family: inherit; font-size: 0.9em; border-radius: 8px; padding: 7px 16px; cursor: pointer;
+    border: 1.5px solid #C9A84C; background: #fff; color: #1E2B42; font-weight: 700; }
+  #mic-help button.primary { background: #C9A84C; }
+
+  @media (max-width: 600px) {
+    .chk-card { padding: 16px 12px; }
+    #tuner-strings { flex-wrap: nowrap; gap: 4px; }
+    .tn-str { min-width: 0; flex: 1 1 0; font-size: 0.72em; padding: 5px 2px; }
+  }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=block" rel="stylesheet">
 </head>
@@ -521,11 +598,50 @@
 
 <div id="app">
 
+  <!-- ══ Microphone problem help (shown when the mic can't start) ══ -->
+  <div id="mic-help"></div>
+
+  <!-- ══ Check screen: microphone + tuner ══ -->
+  <div id="check-screen">
+    <div class="chk-card">
+      <h2 class="chk-title">לפני שמתחילים: בדיקה קצרה</h2>
+      <p class="chk-sub">המאמן מקשיב לך דרך המיקרופון. נוודא שהוא שומע אותך ושהגיטרה מכוונת.</p>
+
+      <div class="chk-step">
+        <div class="chk-step-head"><span class="chk-num">1</span> מיקרופון <span class="chk-ok" id="chk-mic-ok"></span></div>
+        <button id="chk-mic-btn" class="chk-btn" onclick="checkToggleMic()">🎤 הפעל מיקרופון</button>
+        <div class="meter-row">
+          <span class="meter-label">🎙️ עוצמה</span>
+          <div class="meter-track"><div id="chk-vol-bar"></div></div>
+        </div>
+        <div id="chk-mic-status" class="chk-status">הדפדפן יבקש רשות להשתמש במיקרופון. צריך לאשר.</div>
+      </div>
+
+      <div class="chk-step">
+        <div class="chk-step-head"><span class="chk-num">2</span> כיוון הגיטרה</div>
+        <p class="chk-hint">נגן כל מיתר פתוח בנפרד (בלי ללחוץ על סריג), וסובב את המפתח עד שהמיתר נהיה ירוק.</p>
+        <div id="tuner-strings"></div>
+        <div id="tuner-readout" class="idle">
+          <div id="tuner-note">—</div>
+          <div class="tuner-scale"><div class="tuner-center"></div><div id="tuner-needle"></div></div>
+          <div class="tuner-labels"><span>♭ נמוך</span><span>גבוה ♯</span></div>
+          <div id="tuner-msg"></div>
+        </div>
+      </div>
+
+      <div class="chk-actions">
+        <button class="res-btn primary" id="chk-done" onclick="finishCheck()">מתחילים לתרגל ←</button>
+        <button class="res-btn" onclick="finishCheck()">דלג</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ Level Selection ══ -->
   <div id="level-screen">
     <h2>בחר מיתר להתחיל</h2>
     <div class="mode-toggle" id="mode-toggle"></div>
     <div class="level-grid" id="level-grid"></div>
+    <button class="chk-link" onclick="showCheck()">🎤 בדיקת מיקרופון וכיוון הגיטרה</button>
   </div>
 
   <!-- ══ Game Screen ══ -->
@@ -957,7 +1073,7 @@ const FREE_TOTAL   = 15;  // notes in random mode before results
 // Same timings the trainer had at 60fps (8 / 20 / 25 frames), now in real time.
 const CONFIRM_MS   = 133; // hold the right note this long for "correct" (higher = fewer D/A false positives)
 const WRONG_MS     = 333; // hold the same wrong note this long for "wrong"
-const GRACE_MS     = 417; // ignore sound this long after a new note (the previous note still rings)
+const GRACE_MS     = 417; // ignore sound for this long after a new note is shown (the previous note still rings)
 const MAX_FRAME_MS = 50;  // cap one frame's time, so a stalled or backgrounded tab can't jump a threshold
 
 // ═══════════════════════════════════════════════
@@ -1812,6 +1928,11 @@ async function toggleMic() {
 }
 
 async function startMic() {
+  hideMicHelp();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showMicHelp({ name: 'Insecure' });
+    return;
+  }
   try {
     // Turn off the browser's voice processing. On Android Chrome it is on by default:
     // noise suppression treats a sustained guitar note as noise and fades it out,
@@ -1831,12 +1952,14 @@ async function startMic() {
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     listening = true;
     lastFrameTime = 0;
+    silentMs = 0;
     const btn = document.getElementById('mic-btn');
     btn.textContent = '🔴 עצור האזנה';
     btn.classList.add('on');
     detectLoop();
   } catch(e) {
-    alert('לא ניתן לגשת למיקרופון.\nאנא אשר הרשאה בדפדפן ונסה שוב.');
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    showMicHelp(e);
   }
 }
 
@@ -1872,6 +1995,28 @@ function detectLoop() {
   const freq = autoCorrelate(buf, audioCtx.sampleRate);
   const LOUD = rms > 0.004; // lowered for better low-string detection
 
+  if (checkActive) {
+    checkFrame(freq > 0 ? refinePitch(buf, audioCtx.sampleRate, freq) : freq, rms, LOUD, dt);
+    raf = requestAnimationFrame(detectLoop);
+    return;
+  }
+
+  // Long silence while practising: offer the microphone check
+  if (LOUD) { silentMs = 0; silentHintShown = false; }
+  else if (targetNote && !cooldown) {
+    silentMs += dt;
+    if (silentMs >= SILENT_HINT_MS && !silentHintShown) {
+      silentHintShown = true;
+      document.getElementById('detected-display').innerHTML =
+        'לא שומעים אותך? <a href="#" onclick="openCheckFromGame(); return false;">בדיקת מיקרופון וכיוון</a>';
+    }
+  }
+
+  // Grace runs on the clock from the moment the note is shown, sound or no sound.
+  // (Counting it only while sound was heard ate the first 417ms of the new note,
+  // so short-ringing notes high on the neck were never accepted.)
+  if (targetNote && graceMs > 0) graceMs -= dt;
+
   if (freq > 0 && LOUD && targetNote) {
     const detMidi = freqToMidi(freq);
     const detName = midiNote(detMidi);
@@ -1884,7 +2029,7 @@ function detectLoop() {
     if (sameNameWrongOctave) displayText += ' — אוקטבה שגויה!';
     document.getElementById('detected-display').textContent = displayText;
 
-    if (graceMs > 0) { graceMs -= dt; }
+    if (graceMs > 0) { /* the previous note may still be ringing: ignore */ }
     else if (!cooldown) {
       if (midiMatch) {
         confirmMs += dt;
@@ -1902,7 +2047,7 @@ function detectLoop() {
     }
   } else if (!LOUD) {
     if (!cooldown) { confirmMs = 0; wrongMs = 0; }
-    document.getElementById('detected-display').textContent = '';
+    if (!silentHintShown) document.getElementById('detected-display').textContent = '';
   }
 
   raf = requestAnimationFrame(detectLoop);
@@ -2147,6 +2292,288 @@ function updateStringIndicator() {
   }
 }
 
+// ═══════════════════════════════════════════════
+//  CHECK SCREEN — microphone test + tuner
+//  Shown on a learner's first visit, and from the link under the exercises.
+// ═══════════════════════════════════════════════
+
+const CHECK_KEY      = 'gt:setup-done';
+const TUNE_OK_CENTS  = 8;     // within this many cents counts as in tune
+const TUNE_HOLD_MS   = 500;   // hold it in tune this long to mark the string done
+const NO_SOUND_MS    = 6000;  // on the check screen: no sound this long → show tips
+const SILENT_HINT_MS = 12000; // while practising: no sound this long → offer the check
+const TUNER_NAMES    = ['מי גבוה','סי','סול','רה','לה','מי נמוך'];  // strings 1..6
+
+let checkActive     = false;
+let checkHeard      = false;
+let checkSilentMs   = 0;
+let checkTipsShown  = false;
+let tuneBuf         = [];
+let tuneString      = -1;
+let inTuneMs        = 0;
+let tunerQuietMs    = 0;
+let tunedStrings    = new Set();
+let silentMs        = 0;
+let silentHintShown = false;
+
+function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function showCheck() {
+  if (listening) stopMic();
+  clearGameTimer();
+  hideMicHelp();
+  ['level-screen','game-screen','results-screen'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('check-screen').style.display = 'block';
+  checkActive = true;
+  checkHeard = false; checkSilentMs = 0; checkTipsShown = false;
+  tuneBuf = []; tuneString = -1; inTuneMs = 0; tunedStrings = new Set();
+  document.getElementById('chk-mic-ok').textContent = '';
+  setCheckStatus('הדפדפן יבקש רשות להשתמש במיקרופון. צריך לאשר.', false);
+  renderTunerStrings();
+  renderTuner(null);
+  updateCheckMicBtn();
+  updateCheckDone();
+}
+
+function finishCheck() {
+  checkActive = false;
+  try { localStorage.setItem(CHECK_KEY, '1'); } catch (e) {}
+  if (listening) stopMic();
+  hideMicHelp();
+  document.getElementById('check-screen').style.display = 'none';
+  document.getElementById('level-screen').style.display = 'block';
+}
+
+function openCheckFromGame() {
+  backToMenu();
+  showCheck();
+}
+
+async function checkToggleMic() {
+  if (listening) { stopMic(); renderTuner(null); }
+  else {
+    await startMic();
+    if (listening && !checkHeard) setCheckStatus('מקשיב… נגן מיתר כלשהו.', false);
+  }
+  updateCheckMicBtn();
+}
+
+function updateCheckMicBtn() {
+  const b = document.getElementById('chk-mic-btn');
+  b.textContent = listening ? '🔴 עצור מיקרופון' : '🎤 הפעל מיקרופון';
+  b.classList.toggle('on', listening);
+}
+
+function setCheckStatus(html, good) {
+  const el = document.getElementById('chk-mic-status');
+  el.innerHTML = html;
+  el.classList.toggle('good', !!good);
+}
+
+function updateCheckDone() {
+  const b = document.getElementById('chk-done');
+  b.textContent = tunedStrings.size === 6 ? '🎸 הגיטרה מכוונת! מתחילים לתרגל ←' : 'מתחילים לתרגל ←';
+}
+
+function renderTunerStrings() {
+  const c = document.getElementById('tuner-strings');
+  c.innerHTML = '';
+  for (let s = 6; s >= 1; s--) {   // low E on the left, like a real tuner
+    const d = document.createElement('div');
+    d.className = 'tn-str' + (tunedStrings.has(s) ? ' done' : '') + (tuneString === s ? ' active' : '');
+    d.innerHTML = '<b>' + (tunedStrings.has(s) ? '✓ ' : '') + s + '</b>' + TUNER_NAMES[s - 1];
+    c.appendChild(d);
+  }
+}
+
+// reading = null (nothing to show) or { string, cents } or { far: true }
+function renderTuner(reading) {
+  const box    = document.getElementById('tuner-readout');
+  const note   = document.getElementById('tuner-note');
+  const needle = document.getElementById('tuner-needle');
+  const msg    = document.getElementById('tuner-msg');
+  if (!reading) {
+    box.classList.add('idle');
+    note.textContent = '—';
+    needle.style.display = 'none';
+    msg.textContent = ''; msg.className = '';
+    return;
+  }
+  box.classList.remove('idle');
+  if (reading.far) {
+    note.textContent = '?';
+    needle.style.display = 'none';
+    msg.className = '';
+    msg.textContent = 'לא נשמע כמו מיתר פתוח. נגן מיתר אחד, בלי ללחוץ על סריג.';
+    return;
+  }
+  const c = reading.cents;
+  note.textContent = 'מיתר ' + reading.string + ' · ' + TUNER_NAMES[reading.string - 1];
+  needle.style.display = 'block';
+  needle.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
+  const ok = Math.abs(c) <= TUNE_OK_CENTS;
+  needle.classList.toggle('ok', ok);
+  msg.className = ok ? 'ok' : '';
+  if (ok) msg.textContent = 'מכוון ✓';
+  else if (c < 0) msg.textContent = (c < -50 ? 'נמוך מאוד' : 'קצת נמוך') + ': הדק את המיתר (הצליל צריך לעלות)';
+  else            msg.textContent = (c >  50 ? 'גבוה מאוד' : 'קצת גבוה') + ': שחרר את המיתר (הצליל צריך לרדת)';
+}
+
+// Precise pitch for the tuner. autoCorrelate() is fine for "which note", but its
+// per-lag averaging pulls low notes flat by up to ~25 cents. Here every lag is
+// compared over the same window and normalised (NSDF), so there is no bias.
+function refinePitch(buf, sr, f0) {
+  const T  = sr / f0;
+  const lo = Math.max(2, Math.floor(T) - 3);
+  const hi = Math.ceil(T) + 3;
+  const W  = buf.length - hi - 1;
+  if (W < hi) return f0;
+  let mean = 0;
+  for (let i = 0; i < buf.length; i++) mean += buf[i];
+  mean /= buf.length;
+  const nsdf = lag => {
+    let r = 0, m = 0;
+    for (let j = 0; j < W; j++) {
+      const a = buf[j] - mean, b = buf[j + lag] - mean;
+      r += a * b; m += a * a + b * b;
+    }
+    return m > 0 ? 2 * r / m : 0;
+  };
+  const v = {};
+  let best = lo;
+  for (let lag = lo - 1; lag <= hi + 1; lag++) v[lag] = nsdf(lag);
+  for (let lag = lo; lag <= hi; lag++) if (v[lag] > v[best]) best = lag;
+  const x1 = v[best - 1], x2 = v[best], x3 = v[best + 1];
+  const a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+  const Tp = a < 0 ? best - b / (2 * a) : best;
+  return sr / Tp;
+}
+
+function median(a) {
+  const s = [...a].sort((x, y) => x - y);
+  return s[Math.floor(s.length / 2)];
+}
+
+function checkFrame(freq, rms, loud, dt) {
+  document.getElementById('chk-vol-bar').style.width = Math.min(rms * 400, 100) + '%';
+
+  // Step 1: does the microphone hear anything?
+  if (loud) {
+    checkSilentMs = 0;
+    if (!checkHeard) {
+      checkHeard = true;
+      document.getElementById('chk-mic-ok').textContent = '✓';
+      setCheckStatus('המיקרופון שומע אותך ✓', true);
+    }
+  } else if (!checkHeard) {
+    checkSilentMs += dt;
+    if (checkSilentMs >= NO_SOUND_MS && !checkTipsShown) {
+      checkTipsShown = true;
+      setCheckStatus('עדיין לא שומעים כלום. כמה דברים לבדוק:<ul>' +
+        '<li>מקם את הטלפון או המחשב קרוב לגיטרה, ונגן חזק יותר.</li>' +
+        '<li>אם מחוברות אוזניות עם מיקרופון, ייתכן שהדפדפן מקשיב להן ולא למיקרופון של המכשיר.</li>' +
+        '<li>במחשב: בדוק בהגדרות הקול שהמיקרופון לא מושתק.</li>' +
+        '</ul>', false);
+    }
+  }
+
+  // Step 2: tuner
+  if (loud) tunerQuietMs = 0;
+  if (freq > 0 && loud) {
+    tuneBuf.push(freq);
+    if (tuneBuf.length > 7) tuneBuf.shift();
+    const f = median(tuneBuf);
+    let best = -1, bestC = Infinity;
+    for (let s = 1; s <= 6; s++) {
+      const c = 1200 * Math.log2(f / midiFreq(OPEN_MIDI[s - 1]));
+      if (Math.abs(c) < Math.abs(bestC)) { bestC = c; best = s; }
+    }
+    if (Math.abs(bestC) > 350) {
+      inTuneMs = 0;
+      renderTuner({ far: true });
+      return;
+    }
+    if (best !== tuneString) { tuneString = best; inTuneMs = 0; renderTunerStrings(); }
+    if (Math.abs(bestC) <= TUNE_OK_CENTS) {
+      inTuneMs += dt;
+      if (inTuneMs >= TUNE_HOLD_MS && !tunedStrings.has(best)) {
+        tunedStrings.add(best);
+        renderTunerStrings();
+        updateCheckDone();
+      }
+    } else {
+      inTuneMs = 0;
+    }
+    renderTuner({ string: best, cents: bestC });
+  } else if (!loud) {
+    tuneBuf = []; inTuneMs = 0;
+    tunerQuietMs += dt;
+    if (tunerQuietMs >= 1000 && tuneString !== -1) {   // the string has stopped ringing
+      tuneString = -1;
+      renderTunerStrings();
+      renderTuner(null);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  MICROPHONE PROBLEMS — explain what to do, instead of a bare alert
+// ═══════════════════════════════════════════════
+
+function micBlockedByPage() {
+  const fp = document.permissionsPolicy || document.featurePolicy;
+  try { return !!(fp && fp.allowsFeature && !fp.allowsFeature('microphone')); } catch (e) { return false; }
+}
+
+function showMicHelp(err) {
+  const inFrame  = window.self !== window.top;
+  const openLink = '<a href="' + location.href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">לפתוח את התרגיל בחלון נפרד</a>';
+  const name = (err && err.name) || '';
+  let title, body;
+
+  if (inFrame && micBlockedByPage()) {
+    title = 'הדף הזה לא מאפשר גישה למיקרופון';
+    body  = '<p>אפשר ' + openLink + ', ושם זה יעבוד.</p>';
+  } else if (name === 'Insecure') {
+    title = 'הדפדפן לא מאפשר מיקרופון בדף הזה';
+    body  = '<p>נסה ' + openLink + ', או בדפדפן אחר (Chrome או Safari).</p>';
+  } else if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+    title = 'הדפדפן חסם את המיקרופון';
+    body  = '<p>צריך לאשר לאתר להשתמש במיקרופון:</p><ul>' +
+      '<li><b>במחשב:</b> לחץ על סמל המנעול או ההגדרות שליד כתובת האתר, אפשר "מיקרופון" ורענן את הדף.</li>' +
+      '<li><b>באייפון:</b> הגדרות ← Safari ← מיקרופון ← "אפשר", ואז רענן את הדף.</li>' +
+      '<li><b>באנדרואיד:</b> לחץ על הסמל שליד הכתובת ← הרשאות ← מיקרופון ← "אפשר".</li>' +
+      '</ul>' + (inFrame ? '<p>אם זה לא עוזר, אפשר ' + openLink + '.</p>' : '');
+  } else if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') {
+    title = 'לא נמצא מיקרופון';
+    body  = '<p>במחשב נייח צריך לחבר מיקרופון או אוזניות עם מיקרופון. אפשר גם לתרגל מהטלפון.</p>';
+  } else if (name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError') {
+    title = 'המיקרופון תפוס';
+    body  = '<p>כנראה שתוכנה אחרת משתמשת בו (זום, וואטסאפ, טימס, הקלטה). סגור אותה ונסה שוב.</p>';
+  } else {
+    title = 'לא הצלחנו להפעיל את המיקרופון';
+    body  = '<p>נסה לרענן את הדף, או לפתוח אותו בדפדפן אחר (Chrome או Safari).</p>';
+  }
+
+  const el = document.getElementById('mic-help');
+  el.innerHTML = '<h3>🎤 ' + title + '</h3>' + body +
+    '<div class="mh-buttons"><button class="primary" onclick="retryMic()">נסה שוב</button>' +
+    '<button onclick="hideMicHelp()">סגור</button></div>';
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function hideMicHelp() {
+  const el = document.getElementById('mic-help');
+  if (el) el.style.display = 'none';
+}
+
+function retryMic() {
+  hideMicHelp();
+  if (checkActive) checkToggleMic();
+  else startMic();
+}
+
 // ── init ──
 if (STAGE === 'penta') {
   const title = 'מאמן פנטטוני — ' + KEY_NAME;
@@ -2159,6 +2586,12 @@ buildModeToggle();
 buildLevelGrid();
 drawBoard(null, null);
 updateStringIndicator();
+// First visit on this device: check the microphone and tuning before practising
+(() => {
+  let done = false;
+  try { done = localStorage.getItem(CHECK_KEY) === '1'; } catch (e) {}
+  if (!done || URLP.get('check') === '1') showCheck();
+})();
 </script>
 </body>
 </html>
