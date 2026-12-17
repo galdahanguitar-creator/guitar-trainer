@@ -806,6 +806,8 @@ const NATURALS_ONLY    = new URLSearchParams(window.location.search).get('natura
 // ?notes=all — include sharps/flats in the note trainer (default: natural notes only)
 const NOTES_ALL        = new URLSearchParams(window.location.search).get('notes') === 'all';
 const NOTATION         = new URLSearchParams(window.location.search).get('notation') || 'none';
+// ?pick=all — no per-string buttons: one start button for all the open strings
+const PICK_ALL         = new URLSearchParams(window.location.search).get('pick') === 'all';
 const MAX_FRET_PARAM   = (() => { const v = parseInt(new URLSearchParams(window.location.search).get('maxfret')); return isNaN(v) ? 12 : v; })();
 
 // ── Lesson embedding + pentatonic stage params ──
@@ -933,6 +935,18 @@ function buildLevelGrid() {
       allBtn.onclick = () => startLevel(0);
       grid.appendChild(allBtn);
     }
+    return;
+  }
+
+  // Basic stage with ?pick=all — one start button, no string picker
+  if (PICK_ALL) {
+    const allBtn = document.createElement('button');
+    allBtn.className = 'lvl-btn all-btn';
+    const where = UNLOCKED_STRINGS.length === 6 ? 'כל המיתרים' : 'מיתרים ' + UNLOCKED_STRINGS.join(', ');
+    const frets = MAX_FRET_PARAM < 12 ? ', סריגים 0–' + MAX_FRET_PARAM : '';
+    allBtn.innerHTML = '<span class="sname">▶ התחל</span><span class="sdesc">' + where + frets + '</span>' + bestTag(0);
+    allBtn.onclick = () => startLevel(0);
+    grid.appendChild(allBtn);
     return;
   }
 
@@ -3194,6 +3208,9 @@ if (STAGE === 'penta') {
   document.querySelector('.tagline').textContent = 'חמש הפוזיציות של הסולם הפנטטוני — לאורך כל הצוואר';
   document.querySelector('#level-screen h2').textContent = 'בחר פוזיציה';
   document.title = title;
+}
+if (STAGE === 'basic' && PICK_ALL) {
+  document.querySelector('#level-screen h2').textContent = 'בחר איך להתאמן';
 }
 buildModeToggle();
 buildLevelGrid();
