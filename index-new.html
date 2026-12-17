@@ -668,6 +668,8 @@
   #song-go.stop { box-shadow: none; }
   #song-status { min-height: 1.6em; margin: 2px 0 6px; }
   .song-modes { margin-bottom: 6px; }
+  #song-status:empty { min-height: 0; margin: 0; }
+  #song-staff-wrap { margin-bottom: 8px; }
 
   @media (max-width: 600px) {
     h1 { font-size: 1.6em; }
@@ -676,6 +678,8 @@
     .score-box { font-size: 0.95em; }
     #mic-btn, #song-go { width: 100%; justify-content: center; padding: 14px 16px; min-width: 0; }
     .mode-btn { padding: 8px 14px; font-size: 0.95em; }
+    #song-help { font-size: 0.85em; margin-bottom: 6px; }
+    .topbar { margin-bottom: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
     #listen-pill .dot, #mic-btn .dot { animation: none; }
