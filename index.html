@@ -1055,18 +1055,22 @@ const STAGE = new URLSearchParams(window.location.search).get('stage') || 'basic
 // Melodies from the "ליווי תווים" course. Written as tab: "string:fret/beats" (beats default 1),
 // bars separated by "|". Taken from the course PDFs (Notes3Ex1 = למרי טלה קטן).
 function parseTab(tab) {
-  const notes = [];
+  // tokens: string:fret[/beats], or r[/beats] for a rest
+  const notes = [], rests = [];
+  let t = 0;
   tab.split('|').forEach((bar, b) => {
     bar.trim().split(/\s+/).filter(Boolean).forEach(tok => {
+      const r = tok.match(/^r(?:\/([\d.]+))?$/);
+      if (r) { const beats = r[1] ? parseFloat(r[1]) : 1; rests.push({ bar: b, beat: t, beats }); t += beats; return; }
       const m = tok.match(/^(\d):(\d+)(?:\/([\d.]+))?$/);
       if (!m) throw new Error('bad tab token ' + tok);
       const string = +m[1], fret = +m[2], beats = m[3] ? parseFloat(m[3]) : 1;
       const midi = OPEN_MIDI[string - 1] + fret;
-      notes.push({ string, fret, beats, midi, bar: b, name: HE_NOTES[((midi % 12) + 12) % 12], half: beats >= 2 });
+      notes.push({ string, fret, beats, midi, bar: b, beat: t, name: HE_NOTES[((midi % 12) + 12) % 12], half: beats >= 2 });
+      t += beats;
     });
   });
-  let t = 0;
-  notes.forEach(n => { n.beat = t; t += n.beats; });
+  notes.rests = rests;
   return notes;
 }
 const MELODIES = [
@@ -1098,6 +1102,14 @@ const MELODIES = [
                     '3:2 3:2 3:2/0.5 2:1/0.5 2:0/0.5 3:2/0.5 | 3:0/0.5 1:3/0.5 1:2/0.5 1:0/0.5 2:3/0.5 2:1/0.5 2:0/0.5 3:2/0.5 | ' +
                     '3:0 3:0 3:2/0.5 2:1/0.5 2:0/0.5 3:2/0.5 | 2:3 2:3 2:3/0.5 1:0/0.5 2:0/0.5 2:1/0.5 | ' +
                     '3:2 3:2 3:2/0.5 2:1/0.5 2:0/0.5 3:2/0.5 | 3:0/0.5 2:3/0.5 3:2/0.5 2:0/0.5 3:0/2')
+  },
+  {
+    id: 'david', name: '🎵 לדוד משה', desc: 'מיתרים 1-3', tempo: 90, bpb: 4,
+    // from Notes8Ex1.pdf (17 bars; bar 1 is three beats of rest and a G)
+    notes: parseTab('r/3 3:0 | 2:1 2:1 2:1 3:0 | 3:2 3:2 3:0/2 | 1:0 1:0 2:3 2:3 | ' +
+                    '2:1/3 3:0 | 2:1 2:1 2:1 3:0 | 3:2 3:2 3:0/2 | 1:0 1:0 2:3 2:3 | ' +
+                    '2:1/3 3:0 | 2:1 2:1 2:1 3:0 | 2:1 2:1 2:1 3:0 | 2:1 2:1 2:1 2:1 | ' +
+                    '2:1 2:1 2:1 3:0 | 2:1 2:1 2:1 3:0 | 3:2 3:2 3:0/2 | 1:0 1:0 2:3 2:3 | 2:1/4')
   }
 ];
 const STRING_LABELS   = ['מיתר 1 (מי גבוה)', 'מיתר 2 (סי)', 'מיתר 3 (סול)', 'מיתר 4 (רה)', 'מיתר 5 (לה)', 'מיתר 6 (מי נמוך)'];
@@ -2560,6 +2572,19 @@ function renderSongStaff() {
     const label = String(n.fret);
     svg.appendChild(svgEl('rect', { x: x - 4 - (label.length - 1) * 3, y: ty - 5, width: 8 + (label.length - 1) * 6, height: 10, fill: '#fff' }));
     svg.appendChild(svgEl('text', { x, y: ty + 3.5, 'font-size': 10, 'font-weight': 'bold', 'text-anchor': 'middle', fill: color, 'font-family': 'Arial' }, label));
+  });
+  // Rests: split into halves and quarters on the beat grid
+  (notes.rests || []).forEach(r => {
+    const li = Math.floor(r.bar / perLine), yb = li * LINE_H + 78;
+    let beat = r.beat, left = r.beats;
+    while (left > 0) {
+      const inBar = beat - r.bar * bpb;
+      const len = left >= 2 && inBar % 2 === 0 ? 2 : 1;
+      const x = X0 + (r.bar % perLine) * barW + 16 + inBar * ((barW - 24) / bpb);
+      if (len === 2) svg.appendChild(svgEl('rect', { x: x - 6, y: yb - 24.5, width: 12, height: 4.5, fill: ink }));
+      else svg.appendChild(svgEl('path', { d: `M${x - 2} ${yb - 33} l5 6.5 l-4.5 5 l5 6 c-4 -2 -7 0 -3.5 4.5 c-6 -3 -5 -8 0 -6.5 l-5 -6 l4.5 -5 z`, fill: ink }));
+      beat += len; left -= len;
+    }
   });
   beams.forEach(b => {
     const marks = b.grp.map(k => songMarks[k] ? MARK_COLOR[songMarks[k]] : ink);
