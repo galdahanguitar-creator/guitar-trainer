@@ -2764,7 +2764,7 @@ function renderSongStaff() {
   // Notes below the staff (ledger lines, e.g. the low E string) push the tab down
   const minStep = Math.min(...notes.map(n => { const st = midiToStaffStep(n.midi + 12); return st === null ? midiToStaffStep(n.midi + 11) : st; }));
   const LOW = Math.max(0, Math.round(-minStep * 5 - 14));
-  const W = perLine === 2 ? 400 : 720, LINE_H = 150 + LOW;
+  const W = window.innerWidth < 560 ? 400 : 720, LINE_H = 150 + LOW;   // by screen, not by bars a line
   svg.setAttribute('viewBox', `0 0 ${W} ${nLines * LINE_H}`);
   songStaffGeom = { W, LINE_H, nLines, perLine };
   // Key signature: song.sharps = how many sharps (1 = G major: F♯), drawn after the clef on every line
