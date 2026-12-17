@@ -1131,23 +1131,52 @@ const STAGE = new URLSearchParams(window.location.search).get('stage') || 'basic
 // bars separated by "|". Taken from the course PDFs (Notes3Ex1 = למרי טלה קטן).
 function parseTab(tab) {
   // tokens: string:fret[/beats], or r[/beats] for a rest; a ~ at the end ties the note to the
-  // next one (n.tie), which is then held, not played again (n.tied)
+  // next one (n.tie), which is then held, not played again (n.tied).
+  // Repeats, written in the bar as on the page: {: opens a repeat, :} closes it (back to {:, or to
+  // the start), and 1. / 2. at the start of a bar mark the first and second ending (the first
+  // ending runs to the :}). notes are in played order (repeat written out), so playing and scoring
+  // need nothing else; each note also keeps where it is written (dbar, inBar) and which time
+  // through the repeat it is (pass), for the staff. notes.written = the written bars, for drawing.
+  const written = tab.split('|').map(bar => {
+    const B = { toks: [], start: false, end: false, ending: 0 };
+    bar.trim().split(/\s+/).filter(Boolean).forEach(tok => {
+      if (tok === '{:') B.start = true;
+      else if (tok === ':}') B.end = true;
+      else if (/^[12]\.$/.test(tok)) B.ending = +tok[0];
+      else B.toks.push(tok);
+    });
+    return B;
+  });
+  const order = [];   // [written bar, pass]
+  for (let i = 0, rs = 0, second = false; i < written.length; ) {
+    const B = written[i];
+    if (B.start && !second) rs = i;
+    if (second && B.ending === 1) { while (i < written.length && !written[i].end) i++; i++; continue; }
+    order.push([i, second ? 2 : 1]);
+    if (B.end && !second) { second = true; i = rs; continue; }
+    if (B.end || (second && B.ending === 2)) { second = false; rs = i + 1; }
+    i++;
+  }
   const notes = [], rests = [];
   let t = 0;
-  tab.split('|').forEach((bar, b) => {
-    bar.trim().split(/\s+/).filter(Boolean).forEach(tok => {
+  order.forEach(([wb, pass], b) => {
+    const t0 = t;
+    written[wb].toks.forEach(tok => {
       const r = tok.match(/^r(?:\/([\d.]+))?$/);
-      if (r) { const beats = r[1] ? parseFloat(r[1]) : 1; rests.push({ bar: b, beat: t, beats }); t += beats; return; }
+      if (r) { const beats = r[1] ? parseFloat(r[1]) : 1; rests.push({ bar: b, beat: t, beats, dbar: wb, inBar: t - t0, pass }); t += beats; return; }
       const m = tok.match(/^(\d):(\d+)(?:\/([\d.]+))?(~)?$/);
       if (!m) throw new Error('bad tab token ' + tok);
       const string = +m[1], fret = +m[2], beats = m[3] ? parseFloat(m[3]) : 1;
       const midi = OPEN_MIDI[string - 1] + fret;
-      notes.push({ string, fret, beats, midi, bar: b, beat: t, name: HE_NOTES[((midi % 12) + 12) % 12], half: beats >= 2, tie: !!m[4] });
+      notes.push({ string, fret, beats, midi, bar: b, beat: t, name: HE_NOTES[((midi % 12) + 12) % 12], half: beats >= 2, tie: !!m[4],
+                   dbar: wb, inBar: t - t0, pass });
       t += beats;
     });
   });
-  notes.forEach((n, i) => { n.tied = i > 0 && notes[i - 1].tie; });
+  notes.forEach((n, i) => { n.tied = i > 0 && notes[i - 1].tie && notes[i - 1].midi === n.midi; });
   notes.rests = rests;
+  notes.written = written;
+  notes.order = order;
   return notes;
 }
 const MELODIES = [
@@ -1205,29 +1234,27 @@ const MELODIES = [
   },
   {
     id: 'hatikva', name: '🎵 התקווה', desc: 'מיתרים 3-6', tempo: 80, bpb: 4,
-    // from התקוה.pdf (17 bars), with the repeat written out as played with the accompaniment:
-    // bars 1-4, 1-3, second ending (bar 5), then 6-17
-    notes: parseTab('5:0/0.5 5:2/0.5 5:3/0.5 4:0/0.5 4:2 4:2 | 4:3/0.5 4:2/0.5 4:3/0.5 3:2/0.5 4:2/2 | 4:0 4:0/0.5 4:0/0.5 5:3 5:3 | 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/1.5 6:0/0.5 | ' +
-                    '5:0/0.5 5:2/0.5 5:3/0.5 4:0/0.5 4:2 4:2 | 4:3/0.5 4:2/0.5 4:3/0.5 3:2/0.5 4:2/2 | 4:0 4:0/0.5 4:0/0.5 5:3 5:3 | 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/2 | ' +
-                    '5:0 3:2 3:2 3:2 | 3:0/0.5 3:2/0.5 3:0/0.5 4:3/0.5 4:2/2 | 5:0 3:2 3:2 3:2 | 3:0/0.5 3:2/0.5 3:0/0.5 4:3/0.5 4:2/2 | ' +
-                    '3:0 3:0/0.5 3:0/0.5 5:3 5:3 | 4:0/0.5 4:2/0.5 4:3/0.5 3:0/0.5 4:2 4:0/0.5 5:3/0.5 | 4:0 4:0 5:3 5:3 | 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 6:5/2 | ' +
-                    '4:0 4:0/0.5 4:0/0.5 5:3 5:3 | 4:0/0.5 4:2/0.5 4:3/0.5 3:0/0.5 4:2 4:0/0.5 5:3/0.5 | 4:0 4:0 5:3 5:3 | 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/2')
+    // from התקוה.pdf (17 bars as written, with its repeat and two endings)
+    notes: parseTab('5:0/0.5 5:2/0.5 5:3/0.5 4:0/0.5 4:2 4:2 | 4:3/0.5 4:2/0.5 4:3/0.5 3:2/0.5 4:2/2 | 4:0 4:0/0.5 4:0/0.5 5:3 5:3 | 1. 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/1.5 6:0/0.5 :} | ' +
+                    '2. 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/2 | 5:0 3:2 3:2 3:2 | 3:0/0.5 3:2/0.5 3:0/0.5 4:3/0.5 4:2/2 | 5:0 3:2 3:2 3:2 | ' +
+                    '3:0/0.5 3:2/0.5 3:0/0.5 4:3/0.5 4:2/2 | 3:0 3:0/0.5 3:0/0.5 5:3 5:3 | 4:0/0.5 4:2/0.5 4:3/0.5 3:0/0.5 4:2 4:0/0.5 5:3/0.5 | 4:0 4:0 5:3 5:3 | ' +
+                    '5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 6:5/2 | 4:0 4:0/0.5 4:0/0.5 5:3 5:3 | 4:0/0.5 4:2/0.5 4:3/0.5 3:0/0.5 4:2 4:0/0.5 5:3/0.5 | 4:0 4:0 5:3 5:3 | ' +
+                    '5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:0/2')
   },
+
   {
     id: 'negia', name: '🎵 במרחק נגיעה', desc: 'מיתרים 1-6', tempo: 80, bpb: 4,
-    // from Negia.pdf (31 bars), with the repeat written out as played with the accompaniment:
-    // bars 1-8 (first ending), 1-7, then the second ending (bar 9) to the end, 38 bars in all
+    // from Negia.pdf (31 bars as written, with its repeat and two endings)
     notes: parseTab('4:2 4:2 4:2/2~ | 4:2 5:2/0.5 4:0/0.5 4:2/0.5 3:0/0.5 4:2/0.5 4:0/0.5 | 5:2/0.5 4:0/0.5 5:2 5:2/2~ | 5:2/2 5:0/0.5 5:2/0.5 4:0 | ' +
-                    '5:0/3 6:3/0.5 5:0/0.5 | 5:2 4:0 5:2/0.5 5:0/0.5 6:3 | 6:0/4~ | 6:0/4 | ' +
-                    '4:2 4:2 4:2/2~ | 4:2 5:2/0.5 4:0/0.5 4:2/0.5 3:0/0.5 4:2/0.5 4:0/0.5 | 5:2/0.5 4:0/0.5 5:2 5:2/2~ | 5:2/2 5:0/0.5 5:2/0.5 4:0 | ' +
-                    '5:0/3 6:3/0.5 5:0/0.5 | 5:2 4:0 5:2/0.5 5:0/0.5 6:3 | 6:0/4~ | 6:0 4:2/0.5 4:2/0.5 3:0 3:2/0.5 3:0/0.5 | ' +
-                    '3:2/4~ | 3:2 3:0/0.5 3:2/0.5 2:0 3:2/0.5 3:0/0.5 | 4:2/0.5 3:0/0.5 4:2/3~ | 4:2 4:2/0.5 4:2/0.5 3:0 3:2/0.5 3:0/0.5 | ' +
-                    '3:2/4~ | 3:2 3:0/0.5 3:2/0.5 2:0 3:2/0.5 3:0/0.5 | 4:2/1.5 4:0/0.5 4:0/0.5 4:2/0.5 3:0 | 3:2/2~ 3:2/0.5 3:0/0.5 3:2 | ' +
-                    '2:0 2:0 2:0/2~ | 2:0 2:0/0.5 2:0/0.5 2:0/0.5 2:0/0.5 3:2/0.5 3:0/0.5 | 3:2 3:2 3:2/2~ | 3:2 3:2/0.5 3:0/0.5 3:2 3:2/0.5 2:0/0.5 | ' +
-                    '3:2/0.5 3:0/0.5 4:2/2 3:0/0.5 3:2/0.5 | 2:0 3:2/0.5 3:0/0.5 2:0 3:2/0.5 3:0/0.5 | 2:0 2:0 2:0/0.5 2:3/0.5~ 2:3~ | 2:3 2:0/0.5 2:1/0.5 2:3/0.5 2:3/0.5 2:3/0.5 2:3/0.5 | ' +
-                    '3:2 3:2 3:2/0.5 2:3/0.5~ 2:3~ | 2:3 3:2/0.5 3:0/0.5 3:2 3:2/0.5 2:0/0.5 | 3:2/0.5 3:0/0.5 4:2/2 3:0/0.5 3:2/0.5 | 2:0 3:2/0.5 3:0/0.5 2:0 2:0 | ' +
-                    '3:0 4:2/3~ | 4:2/4')
+                    '5:0/3 6:3/0.5 5:0/0.5 | 5:2 4:0 5:2/0.5 5:0/0.5 6:3 | 6:0/4~ | 1. 6:0/4 :} | ' +
+                    '2. 6:0 4:2/0.5 4:2/0.5 3:0 3:2/0.5 3:0/0.5 | 3:2/4~ | 3:2 3:0/0.5 3:2/0.5 2:0 3:2/0.5 3:0/0.5 | 4:2/0.5 3:0/0.5 4:2/3~ | ' +
+                    '4:2 4:2/0.5 4:2/0.5 3:0 3:2/0.5 3:0/0.5 | 3:2/4~ | 3:2 3:0/0.5 3:2/0.5 2:0 3:2/0.5 3:0/0.5 | 4:2/1.5 4:0/0.5 4:0/0.5 4:2/0.5 3:0 | ' +
+                    '3:2/2~ 3:2/0.5 3:0/0.5 3:2 | 2:0 2:0 2:0/2~ | 2:0 2:0/0.5 2:0/0.5 2:0/0.5 2:0/0.5 3:2/0.5 3:0/0.5 | 3:2 3:2 3:2/2~ | ' +
+                    '3:2 3:2/0.5 3:0/0.5 3:2 3:2/0.5 2:0/0.5 | 3:2/0.5 3:0/0.5 4:2/2 3:0/0.5 3:2/0.5 | 2:0 3:2/0.5 3:0/0.5 2:0 3:2/0.5 3:0/0.5 | 2:0 2:0 2:0/0.5 2:3/0.5~ 2:3~ | ' +
+                    '2:3 2:0/0.5 2:1/0.5 2:3/0.5 2:3/0.5 2:3/0.5 2:3/0.5 | 3:2 3:2 3:2/0.5 2:3/0.5~ 2:3~ | 2:3 3:2/0.5 3:0/0.5 3:2 3:2/0.5 2:0/0.5 | 3:2/0.5 3:0/0.5 4:2/2 3:0/0.5 3:2/0.5 | ' +
+                    '2:0 3:2/0.5 3:0/0.5 2:0 2:0 | 3:0 4:2/3~ | 4:2/4')
   },
+
   // מיתר מי — the three exercises of the lesson (Notes1Ex1-3.pdf), 4 bars each at 80 bpm
   { id: 'mi1', name: '🎵 מיתר מי · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 1', tempo: 80, bpb: 4,
     notes: parseTab('1:0/2 1:0/2 | 1:1/2 1:1/2 | 1:3/2 1:3/2 | 1:1/2 1:0/2') },
@@ -2701,7 +2728,14 @@ function renderSongStaff() {
   if (!svg || !song) return;
   svg.innerHTML = '';
   const notes = song.notes, bpb = song.bpb;
-  const nBars = notes[notes.length - 1].bar + 1;
+  const written = notes.written || [];
+  const nBars = written.length || notes[notes.length - 1].bar + 1;
+  // A repeated bar is played more than once: draw the time through it that is being played now
+  // (the latest one already reached, else the first), so its marks are that pass's
+  const order = notes.order || [], curBar = notes[Math.min(songIdx, notes.length - 1)].bar, passOf = {};
+  order.forEach(([wb, pass], pb) => { if (passOf[wb] === undefined || pb <= curBar) passOf[wb] = pass; });
+  const passShown = k => passOf[k] === undefined ? 1 : passOf[k];
+  const shown = notes.map((n, i) => i).filter(i => notes[i].pass === passShown(notes[i].dbar));
   const perLine = window.innerWidth < 560 ? 2 : 4;
   const nLines = Math.ceil(nBars / perLine);
   // Notes below the staff (ledger lines, e.g. the low E string) push the tab down
@@ -2734,9 +2768,13 @@ function renderSongStaff() {
     }
     for (let b = 1; b <= barsHere; b++) {
       const x = X0 + b * barW;
-      const last = li * perLine + b === nBars;
+      const last = li * perLine + b === nBars, wb = written[li * perLine + b - 1] || {};
       [[yb - 40, yb], [tabTop, tabTop + 35]].forEach(([y1, y2]) => {
-        if (last) {
+        if (wb.end) {   // end of a repeat: dots, thin and thick line
+          svg.appendChild(svgEl('line', { x1: x - 6, y1, x2: x - 6, y2, stroke: '#333', 'stroke-width': 1.2 }));
+          svg.appendChild(svgEl('line', { x1: x - 1.5, y1, x2: x - 1.5, y2, stroke: '#222', 'stroke-width': 3 }));
+          [0.38, 0.62].forEach(f => svg.appendChild(svgEl('circle', { cx: x - 11, cy: y1 + (y2 - y1) * f, r: 1.9, fill: '#222' })));
+        } else if (last) {
           svg.appendChild(svgEl('line', { x1: x - 4, y1, x2: x - 4, y2, stroke: '#555', 'stroke-width': 1.2 }));
           svg.appendChild(svgEl('line', { x1: x - 1, y1, x2: x - 1, y2, stroke: '#333', 'stroke-width': 2.5 }));
         } else svg.appendChild(svgEl('line', { x1: x, y1, x2: x, y2, stroke: '#555', 'stroke-width': 1.2 }));
@@ -2744,19 +2782,41 @@ function renderSongStaff() {
     }
   }
 
+  written.forEach((B, k) => {
+    const li = Math.floor(k / perLine), yb = li * LINE_H + 78, tabTop = li * LINE_H + 100 + LOW;
+    const x = X0 + (k % perLine) * barW;
+    if (B.start) [[yb - 40, yb], [tabTop, tabTop + 35]].forEach(([y1, y2]) => {
+      svg.appendChild(svgEl('line', { x1: x + 1.5, y1, x2: x + 1.5, y2, stroke: '#222', 'stroke-width': 3 }));
+      svg.appendChild(svgEl('line', { x1: x + 6, y1, x2: x + 6, y2, stroke: '#333', 'stroke-width': 1.2 }));
+      [0.38, 0.62].forEach(f => svg.appendChild(svgEl('circle', { cx: x + 11, cy: y1 + (y2 - y1) * f, r: 1.9, fill: '#222' })));
+    });
+    if (B.ending) {   // a bracket over the ending, from its first bar to the :} (2nd: its one bar)
+      const opens = !written[k - 1] || written[k - 1].ending !== B.ending || written[k - 1].end || k % perLine === 0;
+      const closes = B.end || B.ending === 2;
+      const y = yb - 64, x1 = x + 4, x2 = x + barW - 6;
+      svg.appendChild(svgEl('line', { x1, y1: y, x2, y2: y, stroke: '#333', 'stroke-width': 1.2 }));
+      if (opens) {
+        svg.appendChild(svgEl('line', { x1, y1: y, x2: x1, y2: y + 12, stroke: '#333', 'stroke-width': 1.2 }));
+        if (!written[k - 1] || written[k - 1].ending !== B.ending || written[k - 1].end)
+          svg.appendChild(svgEl('text', { x: x1 + 5, y: y + 12, 'font-size': 12, 'font-family': 'Georgia,serif', fill: '#333' }, B.ending + '.'));
+      }
+      if (closes && B.ending === 1) svg.appendChild(svgEl('line', { x1: x2, y1: y, x2, y2: y + 12, stroke: '#333', 'stroke-width': 1.2 }));
+    }
+  });
+
   // Eighths in the same beat are joined by a beam: one stem direction for the group,
   // stems end on a straight line (slant kept small, every stem at least 24 long)
-  const noteX = n => X0 + (n.bar % perLine) * barW + 16 + (n.beat - n.bar * bpb) * ((barW - 24) / bpb);
-  const noteY = n => { const yb = Math.floor(n.bar / perLine) * LINE_H + 78; let st = midiToStaffStep(n.midi + 12);
+  const noteX = n => X0 + (n.dbar % perLine) * barW + 16 + n.inBar * ((barW - 24) / bpb);
+  const noteY = n => { const yb = Math.floor(n.dbar / perLine) * LINE_H + 78; let st = midiToStaffStep(n.midi + 12);
     if (st === null) st = midiToStaffStep(n.midi + 11); return { y: yb - st * 5, st }; };
   const beamOf = {}, beams = [];
-  for (let i = 0; i < notes.length; ) {
-    const n = notes[i], grp = [i];
+  for (let j = 0; j < shown.length; ) {
+    const n = notes[shown[j]], grp = [shown[j]];
     if (n.beats === 0.5) {
-      while (i + grp.length < notes.length) {
-        const m = notes[i + grp.length];
-        if (m.beats !== 0.5 || m.bar !== n.bar || Math.floor(m.beat + 1e-6) !== Math.floor(n.beat + 1e-6)) break;
-        grp.push(i + grp.length);
+      while (j + grp.length < shown.length) {
+        const m = notes[shown[j + grp.length]];
+        if (m.beats !== 0.5 || m.dbar !== n.dbar || Math.floor(m.inBar + 1e-6) !== Math.floor(n.inBar + 1e-6)) break;
+        grp.push(shown[j + grp.length]);
       }
     }
     if (grp.length > 1) {
@@ -2773,14 +2833,14 @@ function renderSongStaff() {
       grp.forEach(k => beamOf[k] = beam);
       beams.push(beam);
     }
-    i += grp.length;
+    j += grp.length;
   }
 
-  notes.forEach((n, i) => {
-    const li = Math.floor(n.bar / perLine);
+  shown.forEach(i => {
+    const n = notes[i];
+    const li = Math.floor(n.dbar / perLine);
     const yb = li * LINE_H + 78, tabTop = li * LINE_H + 100 + LOW;
-    const barX = X0 + (n.bar % perLine) * barW;
-    const x = barX + 16 + (n.beat - n.bar * bpb) * ((barW - 24) / bpb);
+    const x = noteX(n);
     let st = midiToStaffStep(n.midi + 12), acc = '';
     const pc = ((n.midi % 12) + 12) % 12;
     if (st === null) { st = midiToStaffStep(n.midi + 11); acc = keyPcs.includes(pc) ? '' : '♯'; }
@@ -2819,35 +2879,37 @@ function renderSongStaff() {
     svg.appendChild(svgEl('text', { x, y: ty + 3.5, 'font-size': 10, 'font-weight': 'bold', 'text-anchor': 'middle', fill: color, 'font-family': 'Arial' }, label));
   });
   // Rests: split into halves and quarters on the beat grid
-  (notes.rests || []).forEach(r => {
-    const li = Math.floor(r.bar / perLine), yb = li * LINE_H + 78;
-    let beat = r.beat, left = r.beats;
+  (notes.rests || []).filter(r => r.pass === passShown(r.dbar)).forEach(r => {
+    const li = Math.floor(r.dbar / perLine), yb = li * LINE_H + 78;
+    let inBar = r.inBar, left = r.beats;
     while (left > 0) {
-      const inBar = beat - r.bar * bpb;
       const len = left >= 2 && inBar % 2 === 0 ? 2 : left >= 1 && inBar % 1 === 0 ? 1 : 0.5;
-      const x = X0 + (r.bar % perLine) * barW + 16 + inBar * ((barW - 24) / bpb);
+      const x = X0 + (r.dbar % perLine) * barW + 16 + inBar * ((barW - 24) / bpb);
       if (len === 2) svg.appendChild(svgEl('rect', { x: x - 6, y: yb - 24.5, width: 12, height: 4.5, fill: ink }));
       else if (len === 0.5) {
         svg.appendChild(svgEl('circle', { cx: x - 2.5, cy: yb - 25, r: 2.2, fill: ink }));
         svg.appendChild(svgEl('path', { d: `M${x - 2.5} ${yb - 23.5} q 4 1.5 6 -2.5 l -4.5 13`, stroke: ink, fill: 'none', 'stroke-width': 1.4 }));
       }
       else svg.appendChild(svgEl('path', { d: `M${x - 2} ${yb - 33} l5 6.5 l-4.5 5 l5 6 c-4 -2 -7 0 -3.5 4.5 c-6 -3 -5 -8 0 -6.5 l-5 -6 l4.5 -5 z`, fill: ink }));
-      beat += len; left -= len;
+      inBar += len; left -= len;
     }
   });
   // Ties: an arc from the note to the next, on the side away from the stem
   // (split in two when the next note starts a new line)
-  notes.forEach((n, i) => {
-    const m = notes[i + 1];
-    if (!n.tie || !m) return;
-    const p = noteY(n), up = beamOf[i] ? beamOf[i].up : p.st < 4, side = up ? 1 : -1;
+  const arcAt = (i, xa, xb, y) => {
+    const n = notes[i], up = beamOf[i] ? beamOf[i].up : noteY(n).st < 4, side = up ? 1 : -1;
     const color = songMarks[i] ? MARK_COLOR[songMarks[i]] : ink;
-    const arc = (xa, xb, y) => svg.appendChild(svgEl('path', {
+    svg.appendChild(svgEl('path', {
       d: `M${xa} ${y + side * 5} Q${(xa + xb) / 2} ${y + side * 14} ${xb} ${y + side * 5} Q${(xa + xb) / 2} ${y + side * 11} ${xa} ${y + side * 5} Z`,
       fill: color, stroke: color, 'stroke-width': 0.8 }));
-    const x1 = noteX(n) + 3, x2 = noteX(m) - 3;
-    if (Math.floor(n.bar / perLine) === Math.floor(m.bar / perLine)) arc(x1, x2, p.y);
-    else { arc(x1, x1 + 24, p.y); arc(X0 + 4, x2, noteY(m).y); }
+  };
+  shown.forEach((i, j) => {
+    const n = notes[i], m = notes[shown[j + 1]];
+    if (n.tied && notes[shown[j - 1]] !== notes[i - 1]) { const x = noteX(n); arcAt(i, x - 24, x - 3, noteY(n).y); }
+    if (!n.tie || !m || m.midi !== n.midi) return;
+    const p = noteY(n), x1 = noteX(n) + 3, x2 = noteX(m) - 3;
+    if (Math.floor(n.dbar / perLine) === Math.floor(m.dbar / perLine)) arcAt(i, x1, x2, p.y);
+    else { arcAt(i, x1, x1 + 24, p.y); arcAt(i, X0 + 4, x2, noteY(m).y); }
   });
   beams.forEach(b => {
     const marks = b.grp.map(k => songMarks[k] ? MARK_COLOR[songMarks[k]] : ink);
@@ -2877,7 +2939,7 @@ function followSongLine() {
   if (nLines <= 2 || !linePx) { wrap.style.height = ''; songShownLine = -1; return; }
   wrap.style.height = Math.round(2 * linePx + 16) + 'px';   // 16 = top and bottom padding
   const n = song.notes[Math.min(songIdx, song.notes.length - 1)];
-  const li = Math.min(Math.floor(n.bar / perLine), nLines - 2);
+  const li = Math.min(Math.floor(n.dbar / perLine), nLines - 2);
   if (li === songShownLine) return;
   songShownLine = li;
   wrap.scrollTop = Math.round(li * linePx);
