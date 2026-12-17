@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎸 מאמן תווים לגיטרה</title>
+<title>סול מקשיב לך: מאמן תווים לגיטרה</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
   
@@ -625,13 +625,84 @@
     #tuner-strings { flex-wrap: nowrap; gap: 4px; }
     .tn-str { min-width: 0; flex: 1 1 0; font-size: 0.72em; padding: 5px 2px; }
   }
+
+  /* ═══ Dec 2026: "סול מקשיב לך": clearer listening, big green flash, prominent score, one start button ═══ */
+  h1 { font-size: 2em; }
+  .tagline { margin-bottom: 16px; font-size: 0.95em; }
+  #app { padding-top: 16px; }
+
+  .score-box { display: flex; gap: 8px; align-items: center; font-size: 1.05em; }
+  .score-box .sc { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 10px; font-weight: 800; }
+  .score-box .sc.ok  { background: #E6F2E7; color: #1E5E22; }
+  .score-box .sc.bad { background: #FBEAEA; color: #A8231C; }
+  .score-box .sc b { font-size: 1.45em; color: inherit; line-height: 1; }
+  .score-box .sc b.bump { animation: sc-bump 0.35s ease; display: inline-block; }
+  @keyframes sc-bump { 0% { transform: scale(1); } 45% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+  #mic-btn { margin: 0 auto 14px; font-size: 1.2em; padding: 15px 46px; display: flex; align-items: center; gap: 10px; }
+  #mic-btn small { font-size: 0.7em; font-weight: 400; opacity: 0.8; }
+  #mic-btn.on { background: #2e7d32; color: #fff; box-shadow: 0 6px 18px rgba(46,125,50,0.3); }
+  #listen-pill { display: none; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: 100%;
+    margin: 0; padding: 6px 16px; border-radius: 999px; background: #E6F2E7; color: #1E5E22; font-weight: 800; font-size: 1.05em; }
+  body.listening.song-mode #listen-pill { display: flex; }
+  #listen-pill .dot, #mic-btn .dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto;
+    background: #2e7d32; box-shadow: 0 0 0 calc(var(--lvl, 0) * 12px) rgba(46,125,50,0.28); animation: lp-pulse 1.4s ease-in-out infinite; }
+  #mic-btn .dot { background: #fff; box-shadow: 0 0 0 calc(var(--lvl, 0) * 12px) rgba(255,255,255,0.35); }
+  @keyframes lp-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  #ok-flash { position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0;
+    background: rgba(46,125,50,0.10); box-shadow: inset 0 0 0 10px #2e7d32, inset 0 0 120px rgba(46,125,50,0.45); }
+  #ok-flash::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: min(34vw, 190px); font-weight: 900; color: #2e7d32; line-height: 1; }
+  #ok-flash.go { animation: okflash 0.6s ease-out; }
+  @keyframes okflash { 0% { opacity: 1; } 60% { opacity: 0.85; } 100% { opacity: 0; } }
+  #feedback-msg.fb-ok { font-size: 2em; }
+
+  .song-settings { margin: 0 auto 8px; font-size: 0.9em; color: #4F5B6B; }
+  .song-settings summary { cursor: pointer; display: inline-block; padding: 2px 10px; border-radius: 8px; list-style: none; }
+  .song-settings summary::-webkit-details-marker { display: none; }
+  .song-settings summary:hover { color: #1E2B42; background: #ffffff; }
+  .song-settings[open] summary { margin-bottom: 6px; }
+  #song-help { margin: 2px auto 8px; }
+  #song-go { font-size: 1.3em; padding: 15px 56px; min-width: 260px; box-shadow: 0 6px 18px rgba(201,168,76,0.35); margin-bottom: 8px; }
+  #song-go.stop { box-shadow: none; }
+  #song-status { min-height: 1.6em; margin: 2px 0 6px; }
+  .song-modes { margin-bottom: 6px; }
+  #song-status:empty { min-height: 0; margin: 0; }
+  #song-staff-wrap { margin-bottom: 8px; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6em; }
+    .tagline { font-size: 0.88em; margin-bottom: 12px; }
+    #app { padding: 12px 10px 28px; }
+    .score-box { font-size: 0.95em; }
+    #mic-btn, #song-go { width: 100%; justify-content: center; padding: 14px 16px; min-width: 0; }
+    .mode-btn { padding: 8px 14px; font-size: 0.95em; }
+    #song-help { font-size: 0.85em; margin-bottom: 6px; }
+    .topbar { margin-bottom: 10px; }
+  }
+  /* Wide screens: the start button sits beside the three modes, so the fretboard fits on screen */
+  @media (min-width: 601px) {
+    #app { padding-top: 6px; }
+    .topbar { margin-bottom: 10px; }
+    body.song-mode #song-panel { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 14px; }
+    body.song-mode #song-panel > * { flex: 0 0 100%; }
+    #song-set { order: 0; } .song-modes { order: 1; flex: 0 0 auto !important; margin-bottom: 0; }
+    #song-go { order: 2; flex: 0 0 auto !important; margin-bottom: 0; }
+    .song-settings { order: 3; margin: 6px 0 0; flex: 0 0 auto !important; } #song-help { order: 4; flex: 0 1 auto !important; margin: 6px 0 4px; } #song-status { order: 5; } #song-staff-wrap { order: 6; max-width: 760px; }
+    body.song-mode #fretboard-wrap { padding: 10px 8px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #listen-pill .dot, #mic-btn .dot { animation: none; }
+  }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=block" rel="stylesheet">
 </head>
 <body>
 
-<h1>מאמן תווים לגיטרה</h1>
-<p class="tagline">אימון תווים — בנה את מפת הצוואר שלך</p>
+<h1>סול מקשיב לך</h1>
+<p class="tagline">מנגנים על הגיטרה, וסול שומע דרך המיקרופון ומראה מיד אם צדקת.</p>
+<div id="ok-flash" aria-hidden="true"></div>
 
 <div id="app">
 
@@ -717,9 +788,12 @@
 
     <div class="topbar">
       <button class="back-btn" onclick="backToMenu()">← תפריט</button>
-      <div class="score-box">✅ <b id="sc-ok">0</b> &nbsp;|&nbsp; ❌ <b id="sc-bad">0</b></div>
+      <div class="score-box"><span class="sc ok" title="נכון">✅ <b id="sc-ok">0</b></span><span class="sc bad" title="שגוי">❌ <b id="sc-bad">0</b></span></div>
+      <div id="listen-pill" role="status"><span class="dot"></span> סול מקשיב לך</div>
       <div id="level-label"></div>
     </div>
+
+    <button id="mic-btn" onclick="toggleMic()">🎤 התחל: סול יקשיב לך</button>
 
     <!-- Song panel (melody stage: listen / note by note / in rhythm) -->
     <div id="song-panel" style="display:none;">
@@ -729,6 +803,7 @@
         <button class="mode-btn" id="song-m-step" onclick="setSongMode('step')">🎯 תו אחרי תו</button>
         <button class="mode-btn" id="song-m-rhythm" onclick="setSongMode('rhythm')">⏱️ בקצב</button>
       </div>
+      <details class="song-settings"><summary>⚙️ הגדרות</summary>
       <div class="song-opts">
         <span class="song-opt-label">מהירות:</span>
         <button class="chip-btn" id="song-sp-0.7" onclick="setSongSpeed(0.7)">🐢 איטי</button>
@@ -736,6 +811,7 @@
         <bdi id="song-bpm" dir="ltr"></bdi>
         <label class="song-hint-toggle"><input type="checkbox" id="song-hint" checked onchange="songHintChanged()"> הראה מיקום על הצוואר</label>
       </div>
+      </details>
       <div id="song-help"></div>
       <button id="song-go" onclick="songGo()">▶ התחל</button>
       <div id="song-status"></div>
@@ -769,8 +845,6 @@
       <span class="meter-label">🎙️ עוצמה</span>
       <div class="meter-track"><div id="vol-bar"></div></div>
     </div>
-
-    <button id="mic-btn" onclick="toggleMic()">🎤 מיקרופון</button>
 
   </div>
 
@@ -1852,6 +1926,7 @@ function onCorrect() {
   setTimeout(() => el.classList.remove('celebrate'), 400);
 
   showFeedback('✅ נכון! 🎉', 'fb-ok');
+  flashOk();
   drawBoard('correct', null);
   if (gameMode === 'sequence') {
     seqIdx++;
@@ -1911,8 +1986,24 @@ function showFeedback(msg, cls) {
 }
 
 function updateScore() {
-  document.getElementById('sc-ok').textContent  = scoreOk;
-  document.getElementById('sc-bad').textContent = scoreBad;
+  const ok = document.getElementById('sc-ok'), bad = document.getElementById('sc-bad');
+  [[ok, scoreOk], [bad, scoreBad]].forEach(([el, v]) => {
+    const was = el.textContent;
+    el.textContent = v;
+    if (was !== String(v) && v > 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  });
+}
+
+// A big green flash over the whole trainer when a note is right
+function flashOk() {
+  const f = document.getElementById('ok-flash');
+  if (!f) return;
+  f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+}
+
+// The listening dot grows with the sound the microphone hears (0..1)
+function setListenLevel(v) {
+  ['listen-pill', 'mic-btn'].forEach(id => { const e = document.getElementById(id); if (e) e.style.setProperty('--lvl', v.toFixed(2)); });
 }
 
 function backToMenu() {
@@ -2198,6 +2289,7 @@ function resetSongRun() {
 function setSongMode(mode) {
   stopSongRun();
   songMode = mode;
+  setGo(false);   // the start button names the mode just picked
   ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
   document.getElementById('song-help').textContent = SONG_HELP[mode];
   document.querySelectorAll('#song-panel .song-opts .chip-btn, .song-opt-label, #song-bpm')
@@ -2359,7 +2451,7 @@ function stepFrame(freq, loud, dt, now) {
 
 function stepCorrect(now) {
   songMarks[songIdx] = stepWrongShown ? 'fixed' : 'ok';
-  if (!stepWrongShown) { scoreOk++; updateScore(); }
+  if (!stepWrongShown) { scoreOk++; updateScore(); flashOk(); }
   songIdx++;
   while (songIdx < song.notes.length && song.notes[songIdx].tied) { songMarks[songIdx] = songMarks[songIdx - 1]; songIdx++; }
   confirmMs = 0; wrongMs = 0; lastWrong = -1; stepWrongShown = false;
@@ -2431,6 +2523,7 @@ function scoreDueNotes(t) {
     if (used) used.used = true;
     songMarks[i] = mark;
     if (mark === 'wrong' || mark === 'miss') scoreBad++; else scoreOk++;
+    if (mark === 'ok') flashOk();
     changed = true;
   }
   if (changed) updateScore();
@@ -2816,8 +2909,9 @@ async function startMic() {
     lastFrameTime = 0;
     silentMs = 0;
     const btn = document.getElementById('mic-btn');
-    btn.textContent = '🔴 עצור האזנה';
+    btn.innerHTML = '<span class="dot"></span> סול מקשיב לך <small>(לעצירה)</small>';
     btn.classList.add('on');
+    document.body.classList.add('listening');
     detectLoop();
   } catch(e) {
     if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
@@ -2831,8 +2925,10 @@ function stopMic() {
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   analyser = null;
-  document.getElementById('mic-btn').textContent = '🎤 מיקרופון';
+  document.getElementById('mic-btn').textContent = '🎤 התחל: סול יקשיב לך';
   document.getElementById('mic-btn').classList.remove('on');
+  document.body.classList.remove('listening');
+  setListenLevel(0);
   document.getElementById('vol-bar').style.width = '0%';
 }
 
@@ -2853,6 +2949,7 @@ function detectLoop() {
   rms = Math.sqrt(rms / buf.length);
 
   document.getElementById('vol-bar').style.width = Math.min(rms * 400, 100) + '%';
+  setListenLevel(Math.min(rms * 4, 1));
 
   const freq = autoCorrelate(buf, audioCtx.sampleRate);
   const LOUD = rms > 0.004; // lowered for better low-string detection
