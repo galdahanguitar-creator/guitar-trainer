@@ -65,3 +65,6 @@
 - **בקצב**: ספירה של 4 ומטרונום. כל תו נבדק בנפרד: הזמן לפי הפריטה הקרובה לפעימה (עד 90ms "בזמן", עד 200ms "מוקדם/מאוחר"), והגובה לפי צליל יציב של 50ms לפחות בשליש השנייה שאחרי הפריטה.
 
 מוסיפים מנגינה למערך `MELODIES` בטאב: `"מיתר:סריג/פעימות"` (ברירת מחדל פעימה אחת), תיבות מופרדות ב־`|`. למשל `1:0 2:3 2:1 2:3 | 1:0 1:0 1:0/2`.
+
+### Swing
+`swing: true` on a song plays its eighths long-short (2/3 + 1/3 of a beat), and judges them that way in rhythm mode. The staff still shows straight eighths, as swing is written. Example: `blues2` (and `blues1`, the same blues played straight). `?songs=blues1,blues2`.
