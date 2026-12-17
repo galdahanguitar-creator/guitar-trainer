@@ -656,6 +656,7 @@
   #staff-svg.note-ok line[stroke="#1a1a1a"] { stroke: #2e7d32; }
 
   .song-settings { margin: 0 auto 8px; font-size: 0.9em; color: #4F5B6B; }
+  .song-speed { margin: 0 auto 6px; font-size: 0.9em; color: #4F5B6B; }
   .song-settings summary { cursor: pointer; display: inline-block; padding: 2px 10px; border-radius: 8px; list-style: none; }
   .song-settings summary::-webkit-details-marker { display: none; }
   .song-settings summary:hover { color: #1E2B42; background: #ffffff; }
@@ -686,6 +687,7 @@
     body.song-mode #song-panel > * { flex: 0 0 100%; }
     #song-set { order: 0; } .song-modes { order: 1; flex: 0 0 auto !important; margin-bottom: 0; }
     #song-go { order: 2; flex: 0 0 auto !important; margin-bottom: 0; }
+    .song-speed { order: 3; margin: 6px 0 0; flex: 0 0 auto !important; }
     .song-settings { order: 3; margin: 6px 0 0; flex: 0 0 auto !important; } #song-help { order: 4; flex: 0 1 auto !important; margin: 6px 0 4px; } #song-status { order: 5; } #song-staff-wrap { order: 6; max-width: 760px; }
     body.song-mode #fretboard-wrap { padding: 10px 8px 14px; }
   }
@@ -799,12 +801,14 @@
         <button class="mode-btn" id="song-m-step" onclick="setSongMode('step')">🎯 תו אחרי תו</button>
         <button class="mode-btn" id="song-m-rhythm" onclick="setSongMode('rhythm')">⏱️ בקצב</button>
       </div>
-      <details class="song-settings"><summary>⚙️ הגדרות</summary>
-      <div class="song-opts">
-        <span class="song-opt-label">מהירות:</span>
+      <!-- speed stays in sight (not inside the settings menu): playing slowly is the way to learn a song -->
+      <div class="song-opts song-speed">
         <button class="chip-btn" id="song-sp-0.7" onclick="setSongSpeed(0.7)">🐢 איטי</button>
         <button class="chip-btn" id="song-sp-1" onclick="setSongSpeed(1)">רגיל</button>
         <bdi id="song-bpm" dir="ltr"></bdi>
+      </div>
+      <details class="song-settings"><summary>⚙️ הגדרות</summary>
+      <div class="song-opts">
         <label class="song-hint-toggle"><input type="checkbox" id="song-hint" checked onchange="songHintChanged()"> הראה מיקום על הצוואר</label>
       </div>
       </details>
@@ -1255,6 +1259,23 @@ const MELODIES = [
                     '2:0 3:2/0.5 3:0/0.5 2:0 2:0 | 3:0 4:2/3~ | 4:2/4')
   },
 
+  // אגדה ספרדית — AgadaBass.pdf (exercises 1-2: the same bars, slow and at the page's 120) and
+  // AgadaEx3.pdf (exercise 3: an open high E between the bass notes, in eighths). 6/4, both repeats as
+  // on the page; the last bar's Am chord is its bass A, as the trainer hears one note at a time
+  { id: 'agada1', name: '🎵 אגדה ספרדית · איטי', short: 'תרגיל 1 · איטי', desc: 'מיתרים 3-6', tempo: 84, bpb: 6,
+    notes: parseTab('5:0 4:2 4:3 4:0 4:2 5:3 | 5:0 4:2 4:3 4:0 4:2 5:3 | 5:0 4:2 4:3 4:0 4:2 5:3 | 1. 4:0 5:2 5:3 4:0 5:2 5:3 :} | ' +
+                    '2. 4:0 5:2 5:3 5:0 6:3 6:1 | {: 6:0 4:2 4:3 4:0 4:2 5:2 | 6:0 4:2 4:3 4:0 4:2 5:2 | 6:0 5:2 4:0 4:2 4:3 3:0 | ' +
+                    '4:2 4:3 4:0 4:2 5:3 5:2 :} | 5:0/6') },
+  { id: 'agada2', name: '🎵 אגדה ספרדית', short: 'תרגיל 2 · רגיל', desc: 'מיתרים 3-6', tempo: 120, bpb: 6,
+    notes: parseTab('5:0 4:2 4:3 4:0 4:2 5:3 | 5:0 4:2 4:3 4:0 4:2 5:3 | 5:0 4:2 4:3 4:0 4:2 5:3 | 1. 4:0 5:2 5:3 4:0 5:2 5:3 :} | ' +
+                    '2. 4:0 5:2 5:3 5:0 6:3 6:1 | {: 6:0 4:2 4:3 4:0 4:2 5:2 | 6:0 4:2 4:3 4:0 4:2 5:2 | 6:0 5:2 4:0 4:2 4:3 3:0 | ' +
+                    '4:2 4:3 4:0 4:2 5:3 5:2 :} | 5:0/6') },
+  { id: 'agada3', name: '🎵 אגדה ספרדית · עם מי גבוה', short: 'תרגיל 3 · עם מי גבוה', desc: 'מיתרים 1-6', tempo: 120, bpb: 6,
+    notes: parseTab('5:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 | 5:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 | ' +
+                    '5:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 | 1. 4:0/0.5 1:0/0.5 5:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 5:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 :} | ' +
+                    '2. 4:0/0.5 1:0/0.5 5:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 5:0/0.5 1:0/0.5 6:3/0.5 1:0/0.5 6:1/0.5 1:0/0.5 | {: 6:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:2/0.5 1:0/0.5 | ' +
+                    '6:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:2/0.5 1:0/0.5 | 6:0/0.5 1:0/0.5 5:2/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 3:0/0.5 1:0/0.5 | ' +
+                    '4:2/0.5 1:0/0.5 4:3/0.5 1:0/0.5 4:0/0.5 1:0/0.5 4:2/0.5 1:0/0.5 5:3/0.5 1:0/0.5 5:2/0.5 1:0/0.5 :} | 5:0/6') },
   // מיתר מי — the three exercises of the lesson (Notes1Ex1-3.pdf), 4 bars each at 80 bpm
   { id: 'mi1', name: '🎵 מיתר מי · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 1', tempo: 80, bpb: 4,
     notes: parseTab('1:0/2 1:0/2 | 1:1/2 1:1/2 | 1:3/2 1:3/2 | 1:1/2 1:0/2') },
@@ -2372,7 +2393,7 @@ function setSongMode(mode) {
   setGo(false);   // the start button names the mode just picked
   ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
   document.getElementById('song-help').textContent = SONG_HELP[mode];
-  document.querySelectorAll('#song-panel .song-opts .chip-btn, .song-opt-label, #song-bpm')
+  document.querySelectorAll('#song-panel .song-speed .chip-btn, #song-bpm')
     .forEach(e => e.style.display = mode === 'step' ? 'none' : '');
   document.getElementById('song-status').textContent = '';
   resetSongRun();
@@ -2736,7 +2757,9 @@ function renderSongStaff() {
   order.forEach(([wb, pass], pb) => { if (passOf[wb] === undefined || pb <= curBar) passOf[wb] = pass; });
   const passShown = k => passOf[k] === undefined ? 1 : passOf[k];
   const shown = notes.map((n, i) => i).filter(i => notes[i].pass === passShown(notes[i].dbar));
-  const perLine = window.innerWidth < 560 ? 2 : 4;
+  const perBar = {}; notes.forEach(n => { const k = n.dbar + '/' + n.pass; perBar[k] = (perBar[k] || 0) + 1; });
+  const dense = Math.max(...Object.values(perBar)) > 8;   // e.g. 12 eighths a bar: half as many bars a line
+  const perLine = (window.innerWidth < 560 ? 2 : 4) / (dense ? 2 : 1);
   const nLines = Math.ceil(nBars / perLine);
   // Notes below the staff (ledger lines, e.g. the low E string) push the tab down
   const minStep = Math.min(...notes.map(n => { const st = midiToStaffStep(n.midi + 12); return st === null ? midiToStaffStep(n.midi + 11) : st; }));
