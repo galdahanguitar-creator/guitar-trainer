@@ -1246,7 +1246,35 @@ const MELODIES = [
                     '1:0/2 1:0/0.5 1:0/0.5 1:0 | 1:0/2 1:0/0.5 1:0/0.5 1:0') },
   { id: 'rt3', name: '🥁 קשתות · תרגיל 3', short: 'תרגיל 3', desc: 'מי פתוח', tempo: 60, bpb: 4,
     notes: parseTab('1:0/0.5 1:0/0.5~ 1:0/0.5 1:0/0.5 1:0/0.5 1:0/0.5 1:0 | 1:0 1:0 1:0/0.5 1:0/0.5 1:0~ | ' +
-                    '1:0/2 1:0 1:0/0.5 1:0/0.5~ | 1:0 1:0/0.5 1:0/0.5 1:0 1:0') }
+                    '1:0/2 1:0 1:0/0.5 1:0/0.5~ | 1:0 1:0/0.5 1:0/0.5 1:0 1:0') },
+  // מיתר רה — Notes2L1Ex1-3.pdf, 60 bpm (D, E, F on string 4)
+  { id: 're1', name: '🎵 מיתר רה · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 4', tempo: 60, bpb: 4,
+    notes: parseTab('4:0 4:0 4:2 4:2 | 4:0 4:0 4:3/2 | 4:3 4:3 4:2 4:2 | 4:0/2 4:0/2') },
+  { id: 're2', name: '🎵 מיתר רה · תרגיל 2', short: 'תרגיל 2', desc: 'מיתר 4', tempo: 60, bpb: 4,
+    notes: parseTab('4:0/0.5 4:0/0.5 4:0/0.5 4:0/0.5 4:3 4:3 | 4:2 4:2/0.5 4:2/0.5 4:3/2 | ' +
+                    '4:2 4:2/0.5 4:2/0.5 4:0/0.5 4:0/0.5 4:0 | 4:0 4:2 4:0/2') },
+  { id: 're3', name: '🎵 מיתר רה · תרגיל 3', short: 'תרגיל 3', desc: 'מיתר 4', tempo: 60, bpb: 4,
+    notes: parseTab('4:0/0.5 4:2/0.5 4:3 4:3 4:2 | 4:3/0.5 4:2/0.5 4:0/0.5 4:2/0.5 4:0/2 | ' +
+                    '4:0/0.5 4:0/0.5 4:2/0.5 4:2/0.5 4:3 4:3/0.5 4:2/0.5 | 4:3 4:2 4:0/2') },
+  // מיתר לה — Notes2L2Ex1-3.pdf, 60 bpm (A, B, C on string 5; D, E, F on string 4)
+  { id: 'la1', name: '🎵 מיתר לה · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 5', tempo: 60, bpb: 4,
+    notes: parseTab('5:0 5:0 5:2/0.5 5:2/0.5 5:2 | 5:3 5:2 5:3/2 | 5:3 5:2 5:3/0.5 5:3/0.5 5:2/0.5 5:2/0.5 | 5:0 5:2 5:0/2') },
+  { id: 'la2', name: '🎵 מיתר לה · תרגיל 2', short: 'תרגיל 2', desc: 'מיתרים 4-5', tempo: 60, bpb: 4,
+    notes: parseTab('5:0 5:2 5:3 4:0 | 4:2 4:2 4:2/2 | 4:3 4:2 4:0 5:3 | 5:2 5:3 5:3/2') },
+  { id: 'la3', name: '🎵 מיתר לה · תרגיל 3', short: 'תרגיל 3', desc: 'מיתרים 4-5', tempo: 60, bpb: 4,
+    notes: parseTab('5:0 5:2/0.5 5:3/0.5 4:0 4:0 | 4:2/0.5 4:3/0.5 4:2/0.5 4:3/0.5 4:2 4:0 | ' +
+                    '5:3 5:3/0.5 4:0/0.5 5:3 5:2 | 5:3/0.5 5:2/0.5 5:0/0.5 5:2/0.5 5:0/2') },
+  // מיתר מי (בס) — Notes2L3Ex1-3.pdf, 60 bpm (E, F, G on string 6; ex. 3 is the C major scale over two octaves)
+  { id: 'mib1', name: '🎵 מיתר מי נמוך · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 6', tempo: 60, bpb: 4,
+    notes: parseTab('6:0 6:0 6:3/0.5 6:1/0.5 6:0 | 6:1/0.5 6:1/0.5 6:3/0.5 6:3/0.5 6:1 6:0') },
+  { id: 'mib2', name: '🎵 מיתר מי נמוך · תרגיל 2', short: 'תרגיל 2', desc: 'מיתרים 5-6', tempo: 60, bpb: 4,
+    notes: parseTab('6:0/0.5 6:1/0.5 6:3/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:2 | 5:3/0.5 5:2/0.5 5:0/0.5 6:3/0.5 6:1 6:0 | ' +
+                    '6:0 6:3/0.5 6:1/0.5 6:3/0.5 5:0/0.5 5:2 | 5:2/0.5 5:0/0.5 5:2/0.5 5:3/0.5 5:2 6:0') },
+  { id: 'mib3', name: '🎵 מיתר מי נמוך · תרגיל 3', short: 'תרגיל 3', desc: 'סולם על כל המיתרים', tempo: 60, bpb: 4,
+    notes: parseTab('6:0/0.5 6:1/0.5 6:3/0.5 5:0/0.5 5:2/0.5 5:3/0.5 4:0/0.5 4:2/0.5 | ' +
+                    '4:3/0.5 3:0/0.5 3:2/0.5 2:0/0.5 2:1/0.5 2:3/0.5 1:0/0.5 1:1/0.5 | 1:3/4 | ' +
+                    '1:3/0.5 1:1/0.5 1:0/0.5 2:3/0.5 2:1/0.5 2:0/0.5 3:2/0.5 3:0/0.5 | ' +
+                    '4:3/0.5 4:2/0.5 4:0/0.5 5:3/0.5 5:2/0.5 5:0/0.5 6:3/0.5 6:1/0.5 | 6:0/4') }
 ];
 const STRING_LABELS   = ['מיתר 1 (מי גבוה)', 'מיתר 2 (סי)', 'מיתר 3 (סול)', 'מיתר 4 (רה)', 'מיתר 5 (לה)', 'מיתר 6 (מי נמוך)'];
 const STRING_SHORT    = ['מי4','סי3','סול3','רה3','לה2','מי2'];
@@ -2740,13 +2768,13 @@ function renderSongStaff() {
     if (current) {
       svg.appendChild(svgEl('rect', { x: x - 11, y: yb - 58, width: 22, height: 132 + LOW, rx: 6, fill: 'rgba(201,168,76,0.22)' }));
     }
-    for (let s = -2; s >= st; s -= 2) svg.appendChild(svgEl('line', { x1: x - 10, y1: yb - s * 5, x2: x + 10, y2: yb - s * 5, stroke: '#888', 'stroke-width': 0.9 }));
-    for (let s = 10; s <= st; s += 2) svg.appendChild(svgEl('line', { x1: x - 10, y1: yb - s * 5, x2: x + 10, y2: yb - s * 5, stroke: '#888', 'stroke-width': 0.9 }));
+    for (let s = -2; s >= st; s -= 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
+    for (let s = 10; s <= st; s += 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
     if (acc === '♯') drawSharp(svg, x - 15, y, color, 0.9);
     else if (acc) svg.appendChild(svgEl('text', { x: x - 14, y: y + 5, 'font-size': 15, 'font-weight': 'bold', fill: color, 'text-anchor': 'middle' }, acc));
     const hollow = n.beats >= 2;
     svg.appendChild(svgEl('ellipse', { cx: x, cy: y, rx: 6, ry: 4.4, transform: `rotate(-15 ${x} ${y})`,
-      fill: hollow ? '#fff' : color, stroke: color, 'stroke-width': hollow ? 1.8 : 0 }));
+      fill: hollow ? 'none' : color, stroke: color, 'stroke-width': hollow ? 1.8 : 0 }));
     if (n.beats === 3 || n.beats === 1.5) svg.appendChild(svgEl('circle', { cx: x + 10, cy: y - (st % 2 === 0 ? 3 : 0), r: 1.6, fill: color }));
     const bm = beamOf[i];
     if (bm) {
