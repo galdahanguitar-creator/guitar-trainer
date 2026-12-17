@@ -2289,6 +2289,7 @@ function resetSongRun() {
 function setSongMode(mode) {
   stopSongRun();
   songMode = mode;
+  setGo(false);   // the start button names the mode just picked
   ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
   document.getElementById('song-help').textContent = SONG_HELP[mode];
   document.querySelectorAll('#song-panel .song-opts .chip-btn, .song-opt-label, #song-bpm')
