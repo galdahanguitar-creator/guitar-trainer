@@ -68,3 +68,6 @@
 
 ### Swing
 `swing: true` on a song plays its eighths long-short (2/3 + 1/3 of a beat), and judges them that way in rhythm mode. The staff still shows straight eighths, as swing is written. Example: `blues2` (and `blues1`, the same blues played straight). `?songs=blues1,blues2`.
+
+### Hiding the tab
+The "הסתר טאבים / הצג טאבים" button in a song hides or shows the tab under the staff. Shown by default; the choice is kept on the device (localStorage `solSongTab`).

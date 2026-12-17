@@ -806,6 +806,7 @@
         <button class="chip-btn" id="song-sp-0.7" onclick="setSongSpeed(0.7)">🐢 איטי</button>
         <button class="chip-btn" id="song-sp-1" onclick="setSongSpeed(1)">רגיל</button>
         <bdi id="song-bpm" dir="ltr"></bdi>
+        <button class="chip-btn" id="song-tab-btn" onclick="toggleSongTab()"></button>
       </div>
       <details class="song-settings"><summary>⚙️ הגדרות</summary>
       <div class="song-opts">
@@ -2486,10 +2487,11 @@ function resetSongRun() {
 function setSongMode(mode) {
   stopSongRun();
   songMode = mode;
+  songTabLabel();
   setGo(false);   // the start button names the mode just picked
   ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
   document.getElementById('song-help').textContent = SONG_HELP[mode];
-  document.querySelectorAll('#song-panel .song-speed .chip-btn, #song-bpm')
+  document.querySelectorAll('#song-panel [id^="song-sp-"], #song-bpm')
     .forEach(e => e.style.display = mode === 'step' ? 'none' : '');
   document.getElementById('song-status').textContent = '';
   resetSongRun();
@@ -2505,6 +2507,23 @@ function setSongSpeed(x) {
 }
 
 function songHintChanged() { songBoard(); }
+
+// Storage can be blocked when the trainer sits inside another site's page (an iframe, private
+// windows): reading it then throws, so every use goes through these two
+function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+// The tab under the staff can be hidden, to practise reading the notes themselves.
+// Remembered on this device for the next lessons.
+let songTabOn = storeGet('solSongTab') !== '0';
+function songTabLabel() { document.getElementById('song-tab-btn').textContent = songTabOn ? '🎼 הסתר טאבים' : '🎼 הצג טאבים'; }
+function toggleSongTab() {
+  songTabOn = !songTabOn;
+  storeSet('solSongTab', songTabOn ? '1' : '0');
+  songTabLabel();
+  songShownLine = -1;   // the lines changed height: scroll to the current one again
+  renderSongStaff();
+}
 
 function songBoard() {
   if (!song) return;
@@ -2678,7 +2697,7 @@ async function startRhythm() {
   songT0 = heardAt(a0);
   const ticks = []; for (let b = -song.bpb; b < 0; b++) ticks.push(songT0 + b * bm * 1000);
   songCountIn = { ticks, look: Math.min(500, bm * 1000 * 0.85), offs: null };
-  songLag = parseFloat(localStorage.getItem('solMicLag')) || 0;   // until this count-in is measured
+  songLag = parseFloat(storeGet('solMicLag')) || 0;   // until this count-in is measured
   songRunning = true; setGo(true);
   songLoop();
 }
@@ -2739,7 +2758,7 @@ function measureLag() {
   const got = c.offs.filter(o => o !== null).sort((a, b) => a - b);
   if (got.length >= Math.max(2, c.ticks.length - 1) && got[got.length - 1] - got[0] <= 60) {
     songLag = Math.max(0, got[Math.floor(got.length / 2)]);
-    localStorage.setItem('solMicLag', String(Math.round(songLag)));
+    storeSet('solMicLag', String(Math.round(songLag)));
   }
   songEvents.forEach(e => { if (e.t <= c.ticks[c.ticks.length - 1] + c.look) e.used = true; });
 }
@@ -2893,7 +2912,7 @@ function renderSongStaff() {
   // Notes below the staff (ledger lines, e.g. the low E string) push the tab down
   const minStep = Math.min(...notes.map(n => spell(n.midi).st));
   const LOW = Math.max(0, Math.round(-minStep * 5 - 14));
-  const W = window.innerWidth < 560 ? 400 : 720, LINE_H = 150 + LOW;   // by screen, not by bars a line
+  const W = window.innerWidth < 560 ? 400 : 720, LINE_H = (songTabOn ? 150 : 106) + LOW;   // by screen, not by bars a line
   svg.setAttribute('viewBox', `0 0 ${W} ${nLines * LINE_H}`);
   songStaffGeom = { W, LINE_H, nLines, perLine };
   const LX1 = 6, LX2 = W - 8, KEY_W = (nSharps + nFlats) * 10, X0 = LX1 + 66 + KEY_W;
@@ -2906,8 +2925,8 @@ function renderSongStaff() {
     const barsHere = Math.min(perLine, nBars - li * perLine);
     const xEnd = X0 + barsHere * barW;
     for (let i = 0; i < 5; i++) svg.appendChild(svgEl('line', { x1: LX1, y1: yb - i * 10, x2: xEnd, y2: yb - i * 10, stroke: '#666', 'stroke-width': 1 }));
-    for (let s = 0; s < 6; s++) svg.appendChild(svgEl('line', { x1: LX1, y1: tabTop + s * 7, x2: xEnd, y2: tabTop + s * 7, stroke: '#9AA5B4', 'stroke-width': 0.8 }));
-    ['T', 'A', 'B'].forEach((ch, k) => svg.appendChild(svgEl('text', { x: LX1 + 8, y: tabTop + 10 + k * 11, 'font-size': 10, 'font-weight': 'bold', fill: '#4F5B6B', 'font-family': 'Arial' }, ch)));
+    if (songTabOn) for (let s = 0; s < 6; s++) svg.appendChild(svgEl('line', { x1: LX1, y1: tabTop + s * 7, x2: xEnd, y2: tabTop + s * 7, stroke: '#9AA5B4', 'stroke-width': 0.8 }));
+    if (songTabOn) ['T', 'A', 'B'].forEach((ch, k) => svg.appendChild(svgEl('text', { x: LX1 + 8, y: tabTop + 10 + k * 11, 'font-size': 10, 'font-weight': 'bold', fill: '#4F5B6B', 'font-family': 'Arial' }, ch)));
     if (_clefDataURL) svg.appendChild(svgEl('image', { x: LX1 - 2, y: yb - 50, width: 50, height: 100, href: _clefDataURL, preserveAspectRatio: 'xMinYMin meet' }));
     for (let k = 0; k < nSharps; k++) drawSharp(svg, LX1 + 42 + k * 10, yb - SHARP_STEPS[k] * 5, ink, 1);
     for (let k = 0; k < nFlats; k++) drawFlat(svg, LX1 + 42 + k * 10, yb - FLAT_STEPS[k] * 5, ink, 1);
@@ -2918,7 +2937,7 @@ function renderSongStaff() {
     for (let b = 1; b <= barsHere; b++) {
       const x = X0 + b * barW;
       const last = li * perLine + b === nBars, wb = written[li * perLine + b - 1] || {};
-      [[yb - 40, yb], [tabTop, tabTop + 35]].forEach(([y1, y2]) => {
+      [[yb - 40, yb], [tabTop, tabTop + 35]].slice(0, songTabOn ? 2 : 1).forEach(([y1, y2]) => {
         if (wb.end) {   // end of a repeat: dots, thin and thick line
           svg.appendChild(svgEl('line', { x1: x - 6, y1, x2: x - 6, y2, stroke: '#333', 'stroke-width': 1.2 }));
           svg.appendChild(svgEl('line', { x1: x - 1.5, y1, x2: x - 1.5, y2, stroke: '#222', 'stroke-width': 3 }));
@@ -2934,7 +2953,7 @@ function renderSongStaff() {
   written.forEach((B, k) => {
     const li = Math.floor(k / perLine), yb = li * LINE_H + 78, tabTop = li * LINE_H + 100 + LOW;
     const x = X0 + (k % perLine) * barW;
-    if (B.start) [[yb - 40, yb], [tabTop, tabTop + 35]].forEach(([y1, y2]) => {
+    if (B.start) [[yb - 40, yb], [tabTop, tabTop + 35]].slice(0, songTabOn ? 2 : 1).forEach(([y1, y2]) => {
       svg.appendChild(svgEl('line', { x1: x + 1.5, y1, x2: x + 1.5, y2, stroke: '#222', 'stroke-width': 3 }));
       svg.appendChild(svgEl('line', { x1: x + 6, y1, x2: x + 6, y2, stroke: '#333', 'stroke-width': 1.2 }));
       [0.38, 0.62].forEach(f => svg.appendChild(svgEl('circle', { cx: x + 11, cy: y1 + (y2 - y1) * f, r: 1.9, fill: '#222' })));
@@ -2998,7 +3017,7 @@ function renderSongStaff() {
     const current = i === songIdx && (songRunning || songMode !== 'rhythm');
 
     if (current) {
-      svg.appendChild(svgEl('rect', { x: x - 11, y: yb - 58, width: 22, height: 132 + LOW, rx: 6, fill: 'rgba(201,168,76,0.22)' }));
+      svg.appendChild(svgEl('rect', { x: x - 11, y: yb - 58, width: 22, height: (songTabOn ? 132 : 84) + LOW, rx: 6, fill: 'rgba(201,168,76,0.22)' }));
     }
     for (let s = -2; s >= st; s -= 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
     for (let s = 10; s <= st; s += 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
@@ -3020,6 +3039,7 @@ function renderSongStaff() {
       svg.appendChild(svgEl('line', { x1: sx, y1: y, x2: sx, y2: up ? y - 30 : y + 30, stroke: color, 'stroke-width': 1.4 }));
       if (wb(n) <= 0.5) svg.appendChild(svgEl('path', { d: up ? `M${sx} ${y - 30} q 8 8 6 18` : `M${sx} ${y + 30} q 8 -8 6 -18`, stroke: color, fill: 'none', 'stroke-width': 1.4 }));
     }
+    if (!songTabOn) return;
     // Tab number on its string
     const ty = tabTop + (n.string - 1) * 7;
     const label = n.tied ? '(' + n.fret + ')' : String(n.fret);
@@ -3091,10 +3111,11 @@ function followSongLine() {
   if (!wrap || !svg || !songStaffGeom) return;
   const { W, LINE_H, nLines, perLine } = songStaffGeom;
   const linePx = svg.clientWidth * LINE_H / W;
-  if (nLines <= 2 || !linePx) { wrap.style.height = ''; songShownLine = -1; return; }
-  wrap.style.height = Math.round(2 * linePx + 16) + 'px';   // 16 = top and bottom padding
+  const vis = songTabOn ? 2 : 3;   // lines in view: without the tab they are lower, so one more fits
+  if (nLines <= vis || !linePx) { wrap.style.height = ''; songShownLine = -1; return; }
+  wrap.style.height = Math.round(vis * linePx + 16) + 'px';   // 16 = top and bottom padding
   const n = song.notes[Math.min(songIdx, song.notes.length - 1)];
-  const li = Math.min(Math.floor(n.dbar / perLine), nLines - 2);
+  const li = Math.min(Math.floor(n.dbar / perLine), nLines - vis);
   if (li === songShownLine) return;
   songShownLine = li;
   wrap.scrollTop = Math.round(li * linePx);
