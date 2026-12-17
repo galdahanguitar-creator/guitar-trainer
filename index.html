@@ -1290,6 +1290,26 @@ const MELODIES = [
     notes: parseTab('6:0/0.5 6:3/0.5 6:1/0.5 5:0/0.5 6:3/0.5 5:2/0.5 5:0/0.5 5:3/0.5 | 5:2/0.5 4:0/0.5 5:3/0.5 4:2/0.5 4:0/0.5 4:3/0.5 4:2/0.5 3:0/0.5 | 4:3/0.5 3:2/0.5 3:0/0.5 2:0/0.5 3:2/0.5 2:1/0.5 2:0/0.5 2:3/0.5 | ' +
                     '2:1/0.5 1:0/0.5 2:3/0.5 1:1/0.5 1:0/0.5 1:3/0.5~ 1:3 | 1:3/0.5 1:0/0.5 1:1/0.5 2:3/0.5 1:0/0.5 2:1/0.5 2:3/0.5 3:4/0.5 | 3:5/0.5 3:2/0.5 2:0/0.5 3:0/0.5 3:2/0.5 4:3/0.5 3:0/0.5 4:2/0.5 | ' +
                     '4:3/0.5 4:0/0.5 4:2/0.5 5:3/0.5 4:0/0.5 5:2/0.5 5:3/0.5 5:0/0.5 | 5:2/0.5 6:3/0.5 5:0/0.5 6:1/0.5 6:3/0.5 6:0/0.5~ 6:0') },
+  // סימני היתק (week 7) — Notes3L2Ex1-3 (♯: G major, D major, sharps in C) and Notes3L3Ex1-3
+  // (♭: F major, B♭ major, flats in C), all at 70
+  { id: 'sh1', name: "🎵 סימני היתק ♯ · תרגיל 1", short: 'תרגיל 1', desc: "סולם סול מז'ור", tempo: 70, bpb: 4, sharps: 1,
+    notes: parseTab('6:3/0.5 5:0/0.5 5:2/0.5 5:3/0.5 4:0/0.5 4:2/0.5 4:4/0.5 3:0/0.5 | 3:0/0.5 3:2/0.5 2:0/0.5 2:1/0.5 2:3/0.5 1:0/0.5 1:2/0.5 1:3/0.5~ | 1:3/4 | ' +
+                    '1:3/0.5 1:2/0.5 1:0/0.5 2:3/0.5 2:1/0.5 2:0/0.5 3:2/0.5 3:0/0.5 | 3:0/0.5 4:4/0.5 4:2/0.5 4:0/0.5 5:3/0.5 5:2/0.5 5:0/0.5 6:3/0.5~ | 6:3/4') },
+  { id: 'sh2', name: "🎵 סימני היתק ♯ · תרגיל 2", short: 'תרגיל 2', desc: "סולם רה מז'ור", tempo: 70, bpb: 4, sharps: 2,
+    notes: parseTab('4:0/0.5 4:2/0.5 4:4/0.5 3:0/0.5 3:2/0.5 2:0/0.5 2:2/0.5 2:3/0.5~ | 2:3/4 | 2:3/0.5 2:2/0.5 2:0/0.5 3:2/0.5 3:0/0.5 4:4/0.5 4:2/0.5 4:0/0.5~ | ' +
+                    '4:0/4') },
+  { id: 'sh3', name: "🎵 סימני היתק ♯ · תרגיל 3", short: 'תרגיל 3', desc: "דיאזים בתוך המנגינה", tempo: 70, bpb: 4,
+    notes: parseTab('1:0 1:1/0.5 1:2/0.5 1:3 1:0 | 2:1/0.5 2:0/0.5 2:1/0.5 2:2/0.5 2:3/2 | 1:3 1:1/0.5 1:0/0.5 2:3 2:1 | ' +
+                    '3:0/0.5 3:2/0.5 3:3/0.5 3:4/0.5 3:5/0.5 2:3/0.5 1:0/0.5 1:3/0.5 | 2:1/4') },
+  { id: 'fl1', name: "🎵 סימני היתק ♭ · תרגיל 1", short: 'תרגיל 1', desc: "סולם פה מז'ור", tempo: 70, bpb: 4, flats: 1,
+    notes: parseTab('6:1/0.5 6:3/0.5 5:0/0.5 5:1/0.5 5:3/0.5 4:0/0.5 4:2/0.5 4:3/0.5 | 4:3/0.5 3:0/0.5 3:2/0.5 3:3/0.5 2:1/0.5 2:3/0.5 1:0/0.5 1:1/0.5~ | 1:1/4 | ' +
+                    '1:1/0.5 1:0/0.5 2:3/0.5 2:1/0.5 3:3/0.5 3:2/0.5 3:0/0.5 4:3/0.5 | 4:3/0.5 4:2/0.5 4:0/0.5 5:3/0.5 5:1/0.5 5:0/0.5 6:3/0.5 6:1/0.5~ | 6:1/4') },
+  { id: 'fl2', name: "🎵 סימני היתק ♭ · תרגיל 2", short: 'תרגיל 2', desc: "סולם סי♭ מז'ור", tempo: 70, bpb: 4, flats: 2,
+    notes: parseTab('5:1/0.5 5:3/0.5 4:0/0.5 5:3/0.5 4:0/0.5 4:1/0.5 4:0/0.5 4:1/0.5 | 4:3/0.5 4:1/0.5 4:3/0.5 3:0/0.5 4:3/0.5 3:0/0.5 3:2/0.5 3:0/0.5 | 3:2/0.5 3:3/0.5~ 3:3/3 | ' +
+                    '3:3/0.5 3:2/0.5 3:0/0.5 3:2/0.5 3:0/0.5 4:3/0.5 3:0/0.5 4:3/0.5 | 4:1/0.5 4:3/0.5 4:1/0.5 4:0/0.5 4:1/0.5 4:0/0.5 5:3/0.5 4:0/0.5 | 5:3/0.5 5:1/0.5~ 5:1/3') },
+  { id: 'fl3', name: "🎵 סימני היתק ♭ · תרגיל 3", short: 'תרגיל 3', desc: "במולים בתוך המנגינה", tempo: 70, bpb: 4, flats: 0,
+    notes: parseTab('2:3/0.5 2:3/0.5 2:2 2:1/2 | 2:0/0.5 2:0/0.5 3:3 3:2/2 | 3:0/0.5 4:3/0.5 3:0/0.5 3:1/0.5 3:0/0.5 4:3/0.5 4:0/0.5 4:0/0.5~ | ' +
+                    '4:0/4') },
   // מיתר מי — the three exercises of the lesson (Notes1Ex1-3.pdf), 4 bars each at 80 bpm
   { id: 'mi1', name: '🎵 מיתר מי · תרגיל 1', short: 'תרגיל 1', desc: 'מיתר 1', tempo: 80, bpb: 4,
     notes: parseTab('1:0/2 1:0/2 | 1:1/2 1:1/2 | 1:3/2 1:3/2 | 1:1/2 1:0/2') },
@@ -1363,6 +1383,9 @@ const MELODIES = [
                     '1:3/0.5 1:1/0.5 1:0/0.5 2:3/0.5 2:1/0.5 2:0/0.5 3:2/0.5 3:0/0.5 | ' +
                     '4:3/0.5 4:2/0.5 4:0/0.5 5:3/0.5 5:2/0.5 5:0/0.5 6:3/0.5 6:1/0.5 | 6:0/4') }
 ];
+// Songs written with flats name their black keys as flats (סי♭, not לה♯)
+const HE_FLAT_NAMES = { 1: 'רה♭', 3: 'מי♭', 6: 'סול♭', 8: 'לה♭', 10: 'סי♭' };
+MELODIES.forEach(m => { if (m.flats !== undefined) m.notes.forEach(n => { const f = HE_FLAT_NAMES[((n.midi % 12) + 12) % 12]; if (f) n.name = f; }); });
 const STRING_LABELS   = ['מיתר 1 (מי גבוה)', 'מיתר 2 (סי)', 'מיתר 3 (סול)', 'מיתר 4 (רה)', 'מיתר 5 (לה)', 'מיתר 6 (מי נמוך)'];
 const STRING_SHORT    = ['מי4','סי3','סול3','רה3','לה2','מי2'];
 const STRING_HE_FULL  = ['מי גבוה','סי','סול','רה','לה','מי נמוך'];
@@ -2775,17 +2798,26 @@ function renderSongStaff() {
   const dense = Math.max(...Object.values(perBar)) > 8;   // e.g. 12 eighths a bar: half as many bars a line
   const perLine = (window.innerWidth < 560 ? 2 : 4) / (dense ? 2 : 1);
   const nLines = Math.ceil(nBars / perLine);
+  // Key signature: song.sharps = how many sharps (1 = G major: F♯), song.flats = how many flats
+  // (1 = F major: B♭). A song with flats (even flats: 0) writes its black keys as flats (D♭, not C♯)
+  const nSharps = song.sharps || 0, nFlats = song.flats || 0, flatMode = song.flats !== undefined;
+  const SHARP_PCS = [6, 1, 8, 3, 10, 5, 0], SHARP_STEPS = [8, 5, 9, 6, 3, 7, 4];
+  const FLAT_PCS = [10, 3, 8, 1, 6, 11, 4], FLAT_STEPS = [4, 7, 3, 6, 2, 5, 1];
+  const keyPcs = SHARP_PCS.slice(0, nSharps), keyFlatPcs = FLAT_PCS.slice(0, nFlats);
+  // Where a note sits on the staff, and the sign it needs against the key (♯, ♭, ♮ or none)
+  const spell = midi => {
+    const pc = ((midi % 12) + 12) % 12, st = midiToStaffStep(midi + 12);
+    if (st !== null) return { st, acc: keyPcs.includes((pc + 1) % 12) || keyFlatPcs.includes((pc + 11) % 12) ? '♮' : '' };
+    if (flatMode) return { st: midiToStaffStep(midi + 13), acc: keyFlatPcs.includes(pc) ? '' : '♭' };
+    return { st: midiToStaffStep(midi + 11), acc: keyPcs.includes(pc) ? '' : '♯' };
+  };
   // Notes below the staff (ledger lines, e.g. the low E string) push the tab down
-  const minStep = Math.min(...notes.map(n => { const st = midiToStaffStep(n.midi + 12); return st === null ? midiToStaffStep(n.midi + 11) : st; }));
+  const minStep = Math.min(...notes.map(n => spell(n.midi).st));
   const LOW = Math.max(0, Math.round(-minStep * 5 - 14));
   const W = window.innerWidth < 560 ? 400 : 720, LINE_H = 150 + LOW;   // by screen, not by bars a line
   svg.setAttribute('viewBox', `0 0 ${W} ${nLines * LINE_H}`);
   songStaffGeom = { W, LINE_H, nLines, perLine };
-  // Key signature: song.sharps = how many sharps (1 = G major: F♯), drawn after the clef on every line
-  const nSharps = song.sharps || 0;
-  const SHARP_PCS = [6, 1, 8, 3, 10, 5, 0], SHARP_STEPS = [8, 5, 9, 6, 3, 7, 4];
-  const keyPcs = SHARP_PCS.slice(0, nSharps);
-  const LX1 = 6, LX2 = W - 8, KEY_W = nSharps * 10, X0 = LX1 + 66 + KEY_W;
+  const LX1 = 6, LX2 = W - 8, KEY_W = (nSharps + nFlats) * 10, X0 = LX1 + 66 + KEY_W;
   const barW = (LX2 - X0) / perLine;
   const ink = '#1a1a1a';
 
@@ -2799,6 +2831,7 @@ function renderSongStaff() {
     ['T', 'A', 'B'].forEach((ch, k) => svg.appendChild(svgEl('text', { x: LX1 + 8, y: tabTop + 10 + k * 11, 'font-size': 10, 'font-weight': 'bold', fill: '#4F5B6B', 'font-family': 'Arial' }, ch)));
     if (_clefDataURL) svg.appendChild(svgEl('image', { x: LX1 - 2, y: yb - 50, width: 50, height: 100, href: _clefDataURL, preserveAspectRatio: 'xMinYMin meet' }));
     for (let k = 0; k < nSharps; k++) drawSharp(svg, LX1 + 42 + k * 10, yb - SHARP_STEPS[k] * 5, ink, 1);
+    for (let k = 0; k < nFlats; k++) drawFlat(svg, LX1 + 42 + k * 10, yb - FLAT_STEPS[k] * 5, ink, 1);
     if (li === 0) {
       svg.appendChild(svgEl('text', { x: LX1 + 52 + KEY_W, y: yb - 21, 'font-size': 19, 'font-weight': 'bold', 'font-family': 'Georgia,serif', 'text-anchor': 'middle', fill: ink }, String(bpb)));
       svg.appendChild(svgEl('text', { x: LX1 + 52 + KEY_W, y: yb - 1, 'font-size': 19, 'font-weight': 'bold', 'font-family': 'Georgia,serif', 'text-anchor': 'middle', fill: ink }, '4'));
@@ -2843,9 +2876,9 @@ function renderSongStaff() {
 
   // Eighths in the same beat are joined by a beam: one stem direction for the group,
   // stems end on a straight line (slant kept small, every stem at least 24 long)
-  const noteX = n => X0 + (n.dbar % perLine) * barW + 16 + n.inBar * ((barW - 24) / bpb);
-  const noteY = n => { const yb = Math.floor(n.dbar / perLine) * LINE_H + 78; let st = midiToStaffStep(n.midi + 12);
-    if (st === null) st = midiToStaffStep(n.midi + 11); return { y: yb - st * 5, st }; };
+  // a note with a ♯/♭/♮ moves a little right, so its sign is not hidden under the note before it
+  const noteX = n => X0 + (n.dbar % perLine) * barW + 16 + n.inBar * ((barW - 24) / bpb) + (spell(n.midi).acc ? 4 : 0);
+  const noteY = n => { const yb = Math.floor(n.dbar / perLine) * LINE_H + 78, st = spell(n.midi).st; return { y: yb - st * 5, st }; };
   const beamOf = {}, beams = [];
   for (let j = 0; j < shown.length; ) {
     const n = notes[shown[j]], grp = [shown[j]];
@@ -2878,10 +2911,7 @@ function renderSongStaff() {
     const li = Math.floor(n.dbar / perLine);
     const yb = li * LINE_H + 78, tabTop = li * LINE_H + 100 + LOW;
     const x = noteX(n);
-    let st = midiToStaffStep(n.midi + 12), acc = '';
-    const pc = ((n.midi % 12) + 12) % 12;
-    if (st === null) { st = midiToStaffStep(n.midi + 11); acc = keyPcs.includes(pc) ? '' : '♯'; }
-    else if (keyPcs.includes((pc + 1) % 12)) acc = '♮';
+    const { st, acc } = spell(n.midi);
     const y = yb - st * 5;
     const mark = songMarks[i];
     const color = mark ? MARK_COLOR[mark] : ink;
@@ -2892,8 +2922,9 @@ function renderSongStaff() {
     }
     for (let s = -2; s >= st; s -= 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
     for (let s = 10; s <= st; s += 2) svg.appendChild(svgEl('line', { x1: x - 7.5, y1: yb - s * 5, x2: x + 7.5, y2: yb - s * 5, stroke: '#444', 'stroke-width': 1.3 }));
-    if (acc === '♯') drawSharp(svg, x - 15, y, color, 0.9);
-    else if (acc) svg.appendChild(svgEl('text', { x: x - 14, y: y + 5, 'font-size': 15, 'font-weight': 'bold', fill: color, 'text-anchor': 'middle' }, acc));
+    if (acc === '♯') drawSharp(svg, x - 12, y, color, 0.8);
+    else if (acc === '♭') drawFlat(svg, x - 11, y, color, 0.85);
+    else if (acc) svg.appendChild(svgEl('text', { x: x - 11, y: y + 5, 'font-size': 14, 'font-weight': 'bold', fill: color, 'text-anchor': 'middle' }, acc));
     const hollow = n.beats >= 2;
     svg.appendChild(svgEl('ellipse', { cx: x, cy: y, rx: 6, ry: 4.4, transform: `rotate(-15 ${x} ${y})`,
       fill: hollow ? 'none' : color, stroke: color, 'stroke-width': hollow ? 1.8 : 0 }));
@@ -2955,6 +2986,13 @@ function renderSongStaff() {
     svg.appendChild(svgEl('path', { d: `M${b.x1 - 0.7} ${b.y1} L${b.x2 + 0.7} ${b.y2} L${b.x2 + 0.7} ${b.y2 + t} L${b.x1 - 0.7} ${b.y1 + t} Z`, fill }));
   });
   followSongLine();
+}
+
+// A flat sign whose bowl sits on (cx, cy): a stem and a rounded bowl
+function drawFlat(svg, cx, cy, color, k) {
+  svg.appendChild(svgEl('line', { x1: cx - 3 * k, y1: cy - 13 * k, x2: cx - 3 * k, y2: cy + 4 * k, stroke: color, 'stroke-width': 1.4 * k }));
+  svg.appendChild(svgEl('path', { d: `M${cx - 3 * k} ${cy + 4 * k} C ${cx + 7 * k} ${cy - 1 * k}, ${cx + 5 * k} ${cy - 8 * k}, ${cx - 3 * k} ${cy - 2 * k}`,
+    stroke: color, fill: 'none', 'stroke-width': 1.8 * k }));
 }
 
 // A sharp sign centred on (cx, cy): two stems and two thick rising bars
