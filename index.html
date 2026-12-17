@@ -1435,6 +1435,7 @@ const HE_FLAT_NAMES = { 1: 'רה♭', 3: 'מי♭', 6: 'סול♭', 8: 'לה♭'
 // Only the timing (beat, beats) moves; the staff keeps drawing them by inBar, as written.
 MELODIES.forEach(m => { if (m.swing) m.notes.forEach(n => {
   const f = n.beat % 1;
+  n.written = n.beats;   // the staff draws this
   if (Math.abs(n.beats - 0.5) < 1e-6 && f < 1e-6) n.beats = 2 / 3;
   else if (Math.abs(f - 0.5) < 1e-6 && n.beats >= 0.5 - 1e-6) { n.beat += 1 / 6; n.beats -= 1 / 6; }
 }); });
@@ -2930,15 +2931,16 @@ function renderSongStaff() {
   // Eighths in the same beat are joined by a beam: one stem direction for the group,
   // stems end on a straight line (slant kept small, every stem at least 24 long)
   // a note with a ♯/♭/♮ moves a little right, so its sign is not hidden under the note before it
+  const wb = n => n.written ?? n.beats;   // written length (swing plays it otherwise)
   const noteX = n => X0 + (n.dbar % perLine) * barW + 16 + n.inBar * ((barW - 24) / bpb) + (spell(n.midi).acc ? 4 : 0);
   const noteY = n => { const yb = Math.floor(n.dbar / perLine) * LINE_H + 78, st = spell(n.midi).st; return { y: yb - st * 5, st }; };
   const beamOf = {}, beams = [];
   for (let j = 0; j < shown.length; ) {
     const n = notes[shown[j]], grp = [shown[j]];
-    if (n.beats === 0.5) {
+    if (wb(n) === 0.5) {
       while (j + grp.length < shown.length) {
         const m = notes[shown[j + grp.length]];
-        if (m.beats !== 0.5 || m.dbar !== n.dbar || Math.floor(m.inBar + 1e-6) !== Math.floor(n.inBar + 1e-6)) break;
+        if (wb(m) !== 0.5 || m.dbar !== n.dbar || Math.floor(m.inBar + 1e-6) !== Math.floor(n.inBar + 1e-6)) break;
         grp.push(shown[j + grp.length]);
       }
     }
@@ -2978,20 +2980,20 @@ function renderSongStaff() {
     if (acc === '♯') drawSharp(svg, x - 12, y, color, 0.8);
     else if (acc === '♭') drawFlat(svg, x - 11, y, color, 0.85);
     else if (acc) svg.appendChild(svgEl('text', { x: x - 11, y: y + 5, 'font-size': 14, 'font-weight': 'bold', fill: color, 'text-anchor': 'middle' }, acc));
-    const hollow = n.beats >= 2;
+    const hollow = wb(n) >= 2;
     svg.appendChild(svgEl('ellipse', { cx: x, cy: y, rx: 6, ry: 4.4, transform: `rotate(-15 ${x} ${y})`,
       fill: hollow ? 'none' : color, stroke: color, 'stroke-width': hollow ? 1.8 : 0 }));
-    if (n.beats === 3 || n.beats === 1.5) svg.appendChild(svgEl('circle', { cx: x + 10, cy: y - (st % 2 === 0 ? 3 : 0), r: 1.6, fill: color }));
+    if (wb(n) === 3 || wb(n) === 1.5) svg.appendChild(svgEl('circle', { cx: x + 10, cy: y - (st % 2 === 0 ? 3 : 0), r: 1.6, fill: color }));
     const bm = beamOf[i];
     if (bm) {
       const sx = bm.up ? x + 5.6 : x - 5.6;
       const ey = bm.y1 + (sx - bm.x1) * (bm.y2 - bm.y1) / ((bm.x2 - bm.x1) || 1);
       svg.appendChild(svgEl('line', { x1: sx, y1: y, x2: sx, y2: ey, stroke: color, 'stroke-width': 1.4 }));
-    } else if (n.beats < 4) {
+    } else if (wb(n) < 4) {
       const up = st < 4;
       const sx = up ? x + 5.6 : x - 5.6;
       svg.appendChild(svgEl('line', { x1: sx, y1: y, x2: sx, y2: up ? y - 30 : y + 30, stroke: color, 'stroke-width': 1.4 }));
-      if (n.beats <= 0.5) svg.appendChild(svgEl('path', { d: up ? `M${sx} ${y - 30} q 8 8 6 18` : `M${sx} ${y + 30} q 8 -8 6 -18`, stroke: color, fill: 'none', 'stroke-width': 1.4 }));
+      if (wb(n) <= 0.5) svg.appendChild(svgEl('path', { d: up ? `M${sx} ${y - 30} q 8 8 6 18` : `M${sx} ${y + 30} q 8 -8 6 -18`, stroke: color, fill: 'none', 'stroke-width': 1.4 }));
     }
     // Tab number on its string
     const ty = tabTop + (n.string - 1) * 7;
