@@ -643,7 +643,7 @@
   #mic-btn small { font-size: 0.7em; font-weight: 400; opacity: 0.8; }
   #mic-btn.on { background: #2e7d32; color: #fff; box-shadow: 0 6px 18px rgba(46,125,50,0.3); }
   #listen-pill { display: none; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: 100%;
-    margin: 0 auto 12px; padding: 8px 20px; border-radius: 999px; background: #E6F2E7; color: #1E5E22; font-weight: 800; font-size: 1.1em; }
+    margin: 0; padding: 6px 16px; border-radius: 999px; background: #E6F2E7; color: #1E5E22; font-weight: 800; font-size: 1.05em; }
   body.listening.song-mode #listen-pill { display: flex; }
   #listen-pill .dot, #mic-btn .dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto;
     background: #2e7d32; box-shadow: 0 0 0 calc(var(--lvl, 0) * 12px) rgba(46,125,50,0.28); animation: lp-pulse 1.4s ease-in-out infinite; }
@@ -680,6 +680,17 @@
     .mode-btn { padding: 8px 14px; font-size: 0.95em; }
     #song-help { font-size: 0.85em; margin-bottom: 6px; }
     .topbar { margin-bottom: 10px; }
+  }
+  /* Wide screens: the start button sits beside the three modes, so the fretboard fits on screen */
+  @media (min-width: 601px) {
+    #app { padding-top: 6px; }
+    .topbar { margin-bottom: 10px; }
+    body.song-mode #song-panel { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 14px; }
+    body.song-mode #song-panel > * { flex: 0 0 100%; }
+    #song-set { order: 0; } .song-modes { order: 1; flex: 0 0 auto !important; margin-bottom: 0; }
+    #song-go { order: 2; flex: 0 0 auto !important; margin-bottom: 0; }
+    .song-settings { order: 3; margin-top: 6px; } #song-help { order: 4; } #song-status { order: 5; } #song-staff-wrap { order: 6; max-width: 760px; }
+    body.song-mode #fretboard-wrap { padding: 10px 8px 14px; }
   }
   @media (prefers-reduced-motion: reduce) {
     #listen-pill .dot, #mic-btn .dot { animation: none; }
@@ -778,10 +789,10 @@
     <div class="topbar">
       <button class="back-btn" onclick="backToMenu()">← תפריט</button>
       <div class="score-box"><span class="sc ok" title="נכון">✅ <b id="sc-ok">0</b></span><span class="sc bad" title="שגוי">❌ <b id="sc-bad">0</b></span></div>
+      <div id="listen-pill" role="status"><span class="dot"></span> סול מקשיב לך</div>
       <div id="level-label"></div>
     </div>
 
-    <div id="listen-pill" role="status"><span class="dot"></span> סול מקשיב לך. נגן!</div>
     <button id="mic-btn" onclick="toggleMic()">🎤 התחל: סול יקשיב לך</button>
 
     <!-- Song panel (melody stage: listen / note by note / in rhythm) -->
