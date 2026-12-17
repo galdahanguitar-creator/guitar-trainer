@@ -2232,6 +2232,7 @@ function setGo(running) {
 async function songGo() {
   if (songRunning) { stopSongRun(); document.getElementById('song-status').textContent = ''; return; }
   resetSongRun();
+  renderSongStaff();   // clears the old marks and scrolls a long song back to its first line
   document.getElementById('song-status').textContent = '';
   if (songMode === 'listen') startListen();
   else if (songMode === 'step') await startStep();
