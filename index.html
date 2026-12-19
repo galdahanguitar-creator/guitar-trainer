@@ -694,8 +694,82 @@
   @media (prefers-reduced-motion: reduce) {
     #listen-pill .dot, #mic-btn .dot { animation: none; }
   }
+
+  /* ═══ 19.12.2026: minimal & refined theme (Gal's pick): white, black type, hairlines, green only for a right note ═══ */
+  body { background: #ffffff; color: #111; font-weight: 300; }
+  body.embed { background: transparent; }
+  h1 { color: #111; font-weight: 300; letter-spacing: 0.3px; }
+  .tagline { color: #9a9a9a; font-weight: 300; }
+  #level-screen h2, .prompt-label, .meter-label, .song-legend, #song-help, .res-of, .chk-sub, .chk-hint, .chk-status { color: #8a8a8a; font-weight: 300; }
+  .lvl-btn, .prompt-card, #fretboard-wrap, #seq-hud, #ordered-hud, #free-hud, #game-hud, #song-staff-wrap, .chk-card, #staff-area {
+    background: #ffffff; border: 1px solid #ededed; border-radius: 6px; box-shadow: none;
+  }
+  .lvl-btn:hover { border-color: #111; box-shadow: none; }
+  .lvl-btn .sname { color: #111; font-weight: 500; }
+  .lvl-btn .sdesc { color: #9a9a9a; font-weight: 300; }
+  .lvl-btn.all-btn { background: #111; border-color: #111; }
+  .lvl-btn.all-btn:hover { background: #000; }
+  .lvl-btn.all-btn .sdesc { color: rgba(255,255,255,0.7); }
+  .lvl-btn.all-btn .best { color: #fff; }
+  .mode-btn, .chip-btn { background: transparent; border: none; border-bottom: 1.5px solid transparent; border-radius: 0;
+    color: #8a8a8a; font-weight: 300; box-shadow: none; }
+  .mode-btn:hover, .chip-btn:hover { color: #111; border-color: transparent; border-bottom-color: #ccc; }
+  .mode-btn.active, .chip-btn.active { background: transparent; color: #111; font-weight: 500; border-bottom-color: #111; }
+  .back-btn { border: 1px solid #e5e5e5; color: #666; font-weight: 300; background: #fff; }
+  .back-btn:hover { border-color: #111; color: #111; }
+  #level-label { color: #111; font-weight: 400; }
+  .score-box b, .game-progress b, #free-progress b, #ordered-progress b { color: #111; }
+  .score-box .sc { background: transparent !important; color: #111 !important; font-size: 0; padding: 4px 6px; gap: 4px; font-weight: 300; }
+  .score-box .sc b { font-size: 17px; font-weight: 500; }
+  .score-box .sc::after { font-size: 14px; color: #8a8a8a; }
+  .score-box .sc.ok::after { content: 'נכון'; }
+  .score-box .sc.bad::after { content: 'שגוי'; }
+  #mic-btn { background: #fff; color: #111; border: 1px solid #111; font-weight: 500; box-shadow: none; }
+  #mic-btn:hover { box-shadow: none; transform: none; background: #fafafa; }
+  #mic-btn.on { background: #fff; color: #111; border-color: #dcdcdc; box-shadow: none; }
+  #mic-btn .dot, #listen-pill .dot { background: #111; box-shadow: 0 0 0 calc(var(--lvl, 0) * 10px) rgba(0,0,0,0.12); }
+  #listen-pill { background: transparent; color: #666; font-weight: 300; }
+  #song-go { background: #111; color: #fff; font-weight: 500; box-shadow: none; }
+  #song-go.stop { background: #fff; color: #111; border: 1px solid #111; }
+  #song-status { color: #111; font-weight: 400; }
+  #song-status .count { color: #111; font-weight: 300; }
+  .song-next-btn { background: #111; } .song-next-btn:hover { background: #000; }
+  #target-note { color: #111; font-weight: 200; }
+  #feedback-msg { font-weight: 400; }
+  .fb-ok { color: #2e7d32; } .fb-bad { color: #b3261e; }
+  #vol-bar, #chk-vol-bar { background: #111 !important; }
+  #res-title { color: #111; font-weight: 300; }
+  .res-item { box-shadow: none; }
+  .res-btn { box-shadow: none; border: 1px solid #111; background: #fff; color: #111; font-weight: 500; }
+  .res-btn.primary { background: #111; color: #fff; box-shadow: none; }
+  .chk-title { color: #111; font-weight: 400; }
+  .chk-step { border-top-color: #ededed; }
+  .chk-step-head { color: #111; font-weight: 500; }
+  .chk-num { background: #111; }
+  .chk-btn { background: #111; color: #fff; box-shadow: none; font-weight: 500; }
+  .chk-btn.on { background: #fff; color: #111; border: 1px solid #111; }
+  .chk-actions { border-top-color: #ededed; }
+  .chk-link, #detected-display a, .chk-status a, #mic-help a { color: #111; }
+  .tn-str { background: #fff; border-color: #e5e5e5; }
+  .tn-str b, #tuner-note, #tuner-msg { color: #111; }
+  .tn-str.active { border-color: #111; background: #f6f6f6; }
+  #tuner-needle { background: #111; }
+  .tuner-scale { border-color: #e5e5e5; }
+  #mic-help { background: #fafafa; border: 1px solid #e5e5e5; }
+  #mic-help h3 { color: #111; }
+  #mic-help button { border: 1px solid #111; color: #111; }
+  #mic-help button.primary { background: #111; color: #fff; }
+  .song-settings summary:hover { color: #111; background: #f6f6f6; }
+  #note-name-side { color: #111; font-weight: 300; }
+  #fb rect[fill="#DDE3EB"] { fill: #f4f4f4; }
+  #fb [stroke="#B8C2CF"] { stroke: #dcdcdc; }
+  #fb rect[fill="#2C3E5D"], #fb circle[fill="#2C3E5D"] { fill: #111; }
+  #fb [stroke="#7D8A9C"] { stroke: #a8a8a8; }
+  #fb text[fill="#4F5B6B"] { fill: #9a9a9a; }
+  #fb text[fill="#2C3E5D"] { fill: #111; }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@200;300;400;500&display=swap" rel="stylesheet">
 </head>
 <body>
 
