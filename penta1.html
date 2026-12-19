@@ -1447,7 +1447,7 @@ const MELODIES = [
   // 4: 7 · 3: 2,14 · 2: 10 · 1: 5,17. pl1b = A minor pentatonic on string 6 (4:59): A C D E G A up,
   // down again and on to G and the open E. pl1c = every note is the start of a position (6:14):
   // A=1, C=2, D=3, E=4, G=5, in mixed order, on string 6.
-  { id: 'pl1a', name: '🎵 שיעור 1 · כל הלה בצוואר', short: 'כל הלה', desc: 'מיתר אחרי מיתר: 6 → 1', tempo: 50, bpb: 4,
+  { id: 'pl1a', name: '🎵 שיעור 1 · כל הלה בצוואר', short: 'כל הלה', desc: 'מיתר אחרי מיתר: 6 → 1', tempo: 50, bpb: 4, goalSec: 30,
     notes: parseTab('6:5/2 6:17/2 | 5:0/2 5:12/2 | 4:7/4 | 3:2/2 3:14/2 | 2:10/4 | 1:5/2 1:17/2') },
   { id: 'pl1b', name: '🎵 שיעור 1 · הפנטטוני על מיתר אחד', short: 'מיתר אחד', desc: 'לה דו רה מי סול לה, על מיתר 6', tempo: 60, bpb: 4,
     notes: parseTab('6:5 6:8 6:10 6:12 | 6:15 6:17 6:15 6:12 | 6:10 6:8 6:5 6:3 | 6:0/4') },
@@ -2457,7 +2457,7 @@ let songOffsets = [];    // rhythm mode: ms from the beat to each right note (mi
 let songEvents = [];     // plucks heard: { t }
 let pitchFrames = [];    // pitch heard each frame while playing in rhythm: { t, midi, dt }
 let onsetRms = [], lastOnsetT = 0;
-let stepSetAt = 0, stepWrongShown = false;
+let stepSetAt = 0, stepWrongShown = false, stepStartedAt = 0;
 const pluckCache = {};
 let tickBuf = null;
 
@@ -2659,6 +2659,7 @@ async function startStep() {
   if (!listening) await startMic();
   if (!listening) return;
   stepSetAt = performance.now();
+  stepStartedAt = stepSetAt;   // penta1: the run is timed
   songRunning = true; setGo(true);
   stepStatus();
   renderSongStaff(); songBoard();
@@ -2871,7 +2872,10 @@ function finishSong() {
   } else {
     stopMic();
     if (songMode === 'step') {
+      const secs = Math.round((performance.now() - stepStartedAt) / 100) / 10;
+      const goal = song.goalSec ? (secs <= song.goalSec ? ' 🏆 פחות מ־' + song.goalSec + ' שניות!' : ' · המטרה: פחות מ־' + song.goalSec + ' שניות') : '';
       st.innerHTML = '🎉 סיימת! ' + c('ok') + ' מתוך ' + N + ' בלי טעות' +
+        '<span class="res-line">⏱️ זמן: ' + secs + ' שניות' + goal + '</span>' +
         '<span class="res-line">אחרי שזה הולך בקלות, נסה "בקצב".</span>';
     } else {
       const hit = c('ok') + c('early') + c('late');
