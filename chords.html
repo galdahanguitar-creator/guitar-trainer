@@ -55,9 +55,9 @@
   #board svg { display: block; width: 100%; max-width: 190px; margin: 0 auto; }
   #board small { color: #4F5B6B; }
   #tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; direction: ltr; margin-bottom: 10px; }
-  #tiles div { border: 1.5px solid #DDE3EB; border-radius: 9px; padding: 5px 0; font-weight: 700; color: #2C3E5D; min-height: 52px; line-height: 1.3; }
+  #tiles:not(.staff) div { border: 1.5px solid #DDE3EB; border-radius: 9px; padding: 5px 0; font-weight: 700; color: #2C3E5D; min-height: 52px; line-height: 1.3; }
   #tiles span { display: block; font-size: .72em; font-weight: 700; }
-  #tiles .cur { border-color: #C9A84C; box-shadow: 0 0 0 2px #C9A84C; }
+  #tiles:not(.staff) .cur { border-color: #C9A84C; box-shadow: 0 0 0 2px #C9A84C; }
   #tiles .ok { background: #e4f3e5; color: #256b29; } #tiles .early, #tiles .late { background: #fdf0dc; color: #8f5500; }
   #tiles .wrong, #tiles .miss { background: #fbe6e3; color: #a93226; }
   #go { background: #C9A84C; color: #1E2B42; border: none; border-radius: 30px; font-weight: 800; font-size: 1.08em; padding: 13px 40px; }
@@ -73,6 +73,20 @@
   #track { position: relative; direction: ltr; margin-bottom: 12px; }
   #lane:not(.tab) { display: grid; gap: 5px; }
   #head { display: none; position: absolute; top: -5px; bottom: -5px; left: -2.5px; width: 5px; border-radius: 3px; background: #C9A84C; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; will-change: transform; }
+  /* the bars as they are written: staff lines, bar lines, and the strums as slash notes */
+  #tiles { position: relative; }
+  #tiles.staff { grid-template-columns: repeat(4, 1fr); gap: 12px 0; padding: 4px 2px; }
+  #tiles.staff > div { text-align: left; font-weight: 500; line-height: 1.3; color: #111; background: none !important; }
+  #tiles.staff .nm { padding-left: 4%; font-size: 1.15em; }
+  #tiles.staff svg { display: block; width: 100%; height: 88px; overflow: visible; }
+  #tiles.staff .cur svg { background: linear-gradient(#f6f1df, #f6f1df) 0 14px / 100% 32px no-repeat; }
+  #tiles.staff span { text-align: center; min-height: 1.4em; font-size: .8em; }
+  #tiles.staff .ok span { color: #256b29; } #tiles.staff .early span, #tiles.staff .late span { color: #8f5500; } #tiles.staff .wrong span, #tiles.staff .miss span { color: #a93226; }
+  #play-line { position: absolute; top: 0; left: -1.5px; width: 3px; height: 62px; border-radius: 2px; background: #C9A84C; pointer-events: none; will-change: transform; }
+  .staffed #track { display: none; }
+  .count-in { display: inline-flex; gap: .7em; font-size: 1.5em; line-height: 1; vertical-align: top; }
+  .count-in b { font-weight: 400; color: #b5b5b5; } .count-in .on { color: #111; font-weight: 700; transform: scale(1.3); }
+  @media (max-width: 480px) { #tiles.staff.dense { grid-template-columns: repeat(2, 1fr); } }
   #report { display: none; margin-bottom: 14px; } .running #report { display: none !important; }
   #report h3 { font-size: 1.05em; color: #2C3E5D; margin: 4px 0 8px; }
   #report .scroll { overflow-x: auto; direction: ltr; }
@@ -81,7 +95,7 @@
   #report th { color: #2C3E5D; padding: 2px 4px; }
   #report .ok { background: #e4f3e5; color: #256b29; } #report .early, #report .late { background: #fdf0dc; color: #8f5500; } #report .wrong, #report .miss { background: #fbe6e3; color: #a93226; }
   #report p { color: #4F5B6B; font-size: .9em; margin: 6px 0 10px; }
-  .running #head { display: block; } #head.count { opacity: .45; }
+  .running #head { display: block; }
   #lane div { border: 1.5px solid #DDE3EB; border-radius: 10px; padding: 4px 0; color: #2C3E5D; }
   #lane b { display: block; font-size: 1.5em; line-height: 1.2; } #lane span { font-size: .8em; color: #4F5B6B; }
   #lane .rest { border-style: dashed; } #lane .rest b { color: #9AA5B4; }
@@ -99,15 +113,15 @@
   .lesson.running #tabs { display: none; }
   @media (max-width: 480px) { .lesson #tabs { flex-wrap: nowrap; gap: 0; } .lesson #tabs .chip { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 1em; white-space: nowrap; } }
   .lesson #name, .lesson #board h2 { color: #111; font-weight: 400; }
-  .lesson #full, .lesson #hint, .lesson #board small, .lesson #score, .lesson #bpm-now, .lesson #lane span, .lesson #report p { color: #767676; }
+  .lesson #full, .lesson #hint, .lesson #board small, .lesson #score, .lesson #lane span, .lesson #report p { color: #767676; }
   .lesson #msg { color: #111; font-weight: 500; } .lesson #msg.ok { color: #2e7d32; } .lesson #msg.bad { color: #b3261e; }
   .lesson .card, .lesson #board > div, .lesson #board .now { background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; }
   .lesson #board .now { border-color: #111; }
   .lesson .card.ok { border-color: #2e7d32; } .lesson .card.bad { border-color: #b3261e; }
-  .lesson #lane div, .lesson #tiles div { border: 1px solid #e5e5e5; border-radius: 6px; color: #111; }
+  .lesson #lane div, .lesson #tiles:not(.staff) div { border: 1px solid #e5e5e5; border-radius: 6px; color: #111; }
   .lesson #lane .rest { border-style: solid; border-color: #f0f0f0; }
-  .lesson #tiles div { font-weight: 500; } .lesson #tiles .ok { color: #256b29; } .lesson #tiles .early, .lesson #tiles .late { color: #8f5500; } .lesson #tiles .wrong, .lesson #tiles .miss { color: #a93226; }
-  .lesson #tiles .cur { border-color: #111; box-shadow: 0 0 0 1px #111; }
+  .lesson #tiles:not(.staff) div { font-weight: 500; } .lesson #tiles .ok { color: #256b29; } .lesson #tiles .early, .lesson #tiles .late { color: #8f5500; } .lesson #tiles .wrong, .lesson #tiles .miss { color: #a93226; }
+  .lesson #tiles:not(.staff) .cur { border-color: #111; box-shadow: 0 0 0 1px #111; }
   .lesson #go, .lesson #mic, .lesson #next-ex { background: #111; color: #fff; border: 1px solid #111; border-radius: 8px; font-weight: 500; }
   .lesson #go.stop, .lesson #mic.on, .lesson #go.again { background: #fff; color: #111; }
   .lesson .foot a, .lesson #report h3, .lesson #report summary, .lesson #report th { color: #111; }
@@ -115,7 +129,11 @@
   .lesson .track { background: #ededed; } .lesson #vol { background: #111; }
   .lesson svg [stroke="#2C3E5D"] { stroke: #111; } .lesson svg circle[fill="#2C3E5D"] { fill: #111; } .lesson svg [fill="#4F5B6B"] { fill: #767676; } .lesson svg [stroke="#4F5B6B"] { stroke: #767676; }
   .lesson.groove #hear { display: block; margin: -6px auto 10px; } .lesson.running #hear { display: none; }
-  #bpm-now { display: none; align-self: center; direction: ltr; } .lesson #bpm-now { display: inline; }
+  .bpm-box { align-self: center; position: relative; white-space: nowrap; color: #5f6b7a; }
+  .bpm-box input { width: 3.4em; font: inherit; font-size: 16px; text-align: center; color: #111; background: #fff; border: 1px solid #c4cad3; border-radius: 6px; padding: 5px 2px; -moz-appearance: textfield; appearance: textfield; }
+  .bpm-box input::-webkit-inner-spin-button, .bpm-box input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .bpm-box input:focus { outline: 2px solid #111; outline-offset: 1px; }
+  .bpm-box small { position: absolute; top: 100%; right: 0; width: 54px; text-align: center; font-size: 12px; visibility: hidden; } .bpm-box:focus-within small { visibility: visible; }
   #debug { display: none; margin-top: 16px; direction: ltr; }
   #debug .bars { display: flex; gap: 4px; align-items: flex-end; height: 90px; justify-content: center; }
   #debug .bars div { width: 24px; background: #9AA5B4; } #debug .bars div.in { background: #3d8c40; }
@@ -147,7 +165,7 @@
   <section id="rhythm">
     <div class="row" id="seqs"><label for="seq">סדרת אקורדים:</label><select id="seq"></select></div>
     <div class="row" id="speeds">
-      <button class="chip" data-bpm="50">איטי</button><button class="chip" data-bpm="70">בינוני</button><button class="chip" data-bpm="90">מהיר</button><span id="bpm-now"></span>
+      <button class="chip" data-bpm="50">איטי</button><button class="chip" data-bpm="70">בינוני</button><button class="chip" data-bpm="90">מהיר</button><label class="bpm-box" dir="ltr">♩ = <input id="bpm-in" type="number" min="40" max="220" step="1" inputmode="numeric" aria-label="קצב המטרונום, מספר בין 40 ל-220"><small>40–220</small></label>
     </div>
     <div class="row" id="patterns"></div>
     <div class="row" id="lens">
@@ -622,7 +640,9 @@ const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['
   ['C', 'Am', 'Em', 'G'], ['G', 'D', 'Em', 'C'], ['A', 'D', 'A', 'E'], ['Am', 'Dm', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']].filter(q => q.every(k => SET.includes(k)));
 const askedSeq = (URLP.get('seq') || '').split(',').filter(k => TAUGHT.includes(k));
 if (askedSeq.length > 1) { const same = SEQS.findIndex(q => q.join() === askedSeq.join()); if (same >= 0) SEQS.splice(same, 1); SEQS.unshift(askedSeq); }
-let seq = SEQS[0], bpm = [50, 70, 90].includes(+URLP.get('bpm')) ? +URLP.get('bpm') : 50, len = URLP.get('beats') === '2' ? 2 : 4;
+// A typed tempo: a whole number between 40 and 220 (anything that is not a number leaves the tempo as it was)
+function cleanBpm(v, was) { const n = Math.round(parseFloat(v)); return n ? Math.max(40, Math.min(220, n)) : was; }
+let seq = SEQS[0], bpm = URLP.get('bpm') ? cleanBpm(URLP.get('bpm'), 50) : 50, len = URLP.get('beats') === '2' ? 2 : 4;
 let run = null, seqStep = 0, starting = false, marks = [];
 const seqAt = i => seq[i % seq.length];
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -671,10 +691,21 @@ function lowLevel(all, sr) {
   return Math.sqrt(e / 1024);
 }
 
+// Fast clicks: a late one can be heard only after the next was played. So only where the sounds fall between
+// two clicks is measured, and the lag last measured at an ordinary tempo tells if a whole beat is to be added.
+function fastLag(first, beat, n, times, known) {
+  const at = times.filter(t => t >= first - 10 && t < first + (n - 0.1) * beat).map(t => (t - first + 10) % beat - 10);
+  const groups = at.map(r => at.filter(x => Math.abs(x - r) <= 30)).sort((a, b) => b.length - a.length);
+  if (!groups.length || groups[0].length < Math.max(2, n - 1)) return null;
+  const g = groups[0].sort((a, b) => a - b), r = g[g.length >> 1];
+  return Math.max(0, known && Math.abs(known - r - beat) < Math.abs(known - r) ? r + beat : r);
+}
+
 // How late this device hears its own clicks (a phone adds 0.2-0.3 s), from the count-in.
 // With headphones the clicks are not heard, and the last measured lag is kept.
 function measureRunLag() {
   const look = Math.min(500, run.beat * 0.85), offs = [];
+  if (look < 400) { const l = fastLag(run.t0 - 4 * run.beat, run.beat, 4, run.raw, run.lag); if (l !== null) run.lag = l; run.lagDone = true; return; }
   for (let b = -4; b < 0; b++) { const tk = run.t0 + b * run.beat, e = run.raw.find(t => t >= tk - 30 && t <= tk + look); if (e) offs.push(e - tk); }
   offs.sort((x, y) => x - y);
   if (offs.length >= 3 && offs[offs.length - 1] - offs[0] <= 60) { run.lag = Math.max(0, offs[offs.length >> 1]); store.set('solMicLag', String(Math.round(run.lag))); }
@@ -705,7 +736,7 @@ function rhythmFrame(now, g, rms, low) {
   if (!near && now > at + late) R.cand = R.cand || { t: null, n: 0, sum: null, spec: null };   // no clear attack: judge what is ringing
   const c = R.cand;
   if (!c) return;
-  const full = ENG_N / g.sr * 1000 + 60, due = c.t === null ? at + late + c.n * 150 : c.t + full + c.n * 150;
+  const full = ENG_N / g.sr * 1000 + 60, gap = Math.max(60, Math.min(150, R.bar - full - 20)), due = c.t === null ? at + late + c.n * gap : c.t + full + c.n * gap;
   if (now < due) return;
   if (lv < 0.0025) { setMark('miss', null); return; }
   const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
@@ -732,17 +763,48 @@ function setMark(m, d, r) {
 }
 
 function showBeat(b) {
-  if (b < 0) { if (b >= -4) { $('msg').textContent = String(b + 5); } return; }
+  if (b < 0) { if (b >= -4) $('msg').innerHTML = `<span class="count-in" dir="ltr">${[1, 2, 3, 4].map(n => `<b class="${n === b + 5 ? 'on' : ''}">${n}</b>`).join('')}</span>`; return; }
   const len = barLen();
   if (b >= BARS * len) return;
   if (b === 0) say('');
   if (b % len === 0) { drawRhythm(b / len, b / len); run.gold = null; }
 }
+// One written bar. A strum is a slash note: open with no stem = 4 beats, open = 2, full = 1, with a beam = half.
+// Notes sit a quarter of a beat after the bar line, and the line crosses each exactly on its click.
+const BAR_IN = 0.25;
+function barSvg(i) {
+  const p = laneSpec().p, n = barLen(), keys = Object.keys(p).map(Number), X = s => ((s / 2 + BAR_IN) / n * 100).toFixed(2) + '%';
+  const ln = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="${w}"/>`;
+  let o = '';
+  for (let k = 0; k < 5; k++) o += `<line x1="0" x2="100%" y1="${14 + k * 8}" y2="${14 + k * 8}" stroke="#a9a9a9" stroke-width="1"/>`;
+  if (i === 0) o += ln(0, 14, 0, 46, 1.5);
+  o += i === BARS - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 46, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 46, 3)}</g>` : ln('100%', 14, '100%', 46, 1.5);
+  keys.forEach((s, j) => {
+    const d = (j + 1 < keys.length ? keys[j + 1] : n * 2) - s, open = d >= 4, pair = s % 2 ? keys.includes(s - 1) : keys.includes(s + 1);
+    o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><path d="M-5 37 L1 23 L5 23 L-1 37 Z" fill="${open ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>`
+      + (d < 8 ? ln(4.6, 23, 4.6, 4, 1.5) : '') + (d === 1 && !pair || s % 2 && !pair ? '<path d="M4.6 4 q1 6 7 11" fill="none" stroke="#111" stroke-width="2"/>' : '')
+      + `<text x="0" y="66" font-size="17" text-anchor="middle" fill="#111">${p[s] === 'U' ? '↑' : '↓'}</text></svg>`;
+    if (!(s % 2) && keys.includes(s + 1)) o += `<g transform="translate(4.6 0)">${ln(X(s), 5, X(s + 1), 5, 4)}</g>`;
+  });
+  for (let b = 0; b < n; b++) o += `<text x="${X(b * 2)}" y="83" font-size="12" text-anchor="middle" fill="#767676">${b + 1}</text>`;
+  return `<svg aria-hidden="true">${o}</svg>`;
+}
+function movePlayLine(q) {
+  const l = $('play-line'); if (!l) return;
+  const n = barLen(), at = q + BAR_IN, bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar))], sv = el.querySelector('svg');
+  l.style.transform = `translate(${(el.offsetLeft + (at / n - bar) * el.clientWidth).toFixed(2)}px, ${el.offsetTop + sv.previousElementSibling.offsetHeight}px)`;
+  l.style.visibility = bar < 0 || bar >= BARS ? 'hidden' : '';        // the count-in is numbers only
+}
 let tiles = [];
 function drawTiles(curBar) {
   tiles = run ? run.tile : marks.length ? tiles : [];
   const T = { ok: '✓', early: 'מוקדם', late: 'מאוחר', wrong: '✗', miss: 'חסר' };
-  $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
+const staff = !(mode === 'pick'), note = i => tiles[i] || T[marks[i]] || '';
+  document.body.classList.toggle('staffed', staff); $('tiles').classList.toggle('staff', staff); $('tiles').classList.toggle('dense', staff && laneSpec().step < 1);
+  const line = $('play-line');
+  if (staff) $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}"><div class="nm">${seqAt(i)}</div>${barSvg(i)}<span>${note(i)}</span></div>`).join('');
+  else $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
+  if (run && staff) { const l = line || document.createElement('i'); l.id = 'play-line'; if (!line) l.style.visibility = 'hidden'; $('tiles').append(l); }
 }
 function drawRhythm(i, curBar) {
   const last = i + 1 >= BARS;
@@ -774,7 +836,11 @@ function chipGroup(id, attr, get, set) {
   paint();
 }
 const howTo = () => LESSON.length && mode === 'strum' ? pat().how : mode === 'pick' ? 'מיתר אחד בכל פעם, לפי הסימון. האקורד מתחלף בכל תיבה.' : mode === 'strum' ? 'יד ימין ממשיכה לנוע כל הזמן. האקורד מתחלף בכל תיבה.' : 'פריטה אחת בכל אקורד, על הפעימה הראשונה.';
-function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + ' לפני כן יש ספירה של 4.'); }
+// Very fast eighth notes: plucks run into each other, so be open about what can still be judged
+const eighths = () => isGroove() && Object.keys(pat().s).some(x => x % 2);
+const onlyTiming = () => mode === 'pick' && eighths() && bpm > 100;      // which string it was is no longer clear
+const fastNote = () => onlyTiming() ? ' במהירות כזאת סול בודק רק את הקצב, לא איזה מיתר.' : eighths() && bpm > 130 ? ' במהירות כזאת סול עלול לפספס חלק מהפריטות.' : '';
+function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + ' לפני כן יש ספירה של 4.' + fastNote()); }
 
 // ═══ Picking: bass, 3, 2, 1 ═══
 // No beat yet: waits for each string in turn, while the earlier ones ring.
@@ -900,7 +966,7 @@ function grooveFrame(now, g, lv) {
         const v = o.pluck.verdict(h); o.pluck = null; o.heard = v.k;
         // heard something, but not clearly which string: never blamed on the student
         if (v.k === 'hit' && d === null) o.mark = 'ok';
-        if (v.k === 'other') { o.mark = 'wrong'; o.midi = v.midi; }
+        if (v.k === 'other' && !onlyTiming()) { o.mark = 'wrong'; o.midi = v.midi; }
       }
       R.log.push(`${o.bar + 1}.${COUNT[o.s] === 'ו' ? (o.s >> 1) + 1 + '+' : COUNT[o.s]} ${seqAt(o.bar)} ${o.string || o.w} ${o.mark} ${d === null ? '' : Math.round(d) + 'ms'} ${o.heard || ''}${o.midi ? ' ' + o.midi : ''}`);
     }
@@ -970,13 +1036,13 @@ function beatZero(R) {                                         // when beat 0 is
   return R.seen = R.seen === null || Math.abs(z - R.seen) > 80 ? z : R.seen + (z - R.seen) * 0.05;      // the clock reading trembles a little
 }
 function sweepAt(q) {                                          // q: beats since beat 0
+  if (mode !== 'pick') { movePlayLine(q); return; }
   const R = run, { p, cells, step } = laneSpec(), n = cells.length, u = q / step, bar = Math.floor((u + 0.5) / n);
   const show = Math.max(0, Math.min(BARS - 1, bar)), at = u - bar * n, box = cells[Math.min(n - 1, Math.max(0, Math.round(at)))];
   if (show !== R.laneBar) { R.laneBar = show; drawLane(); }
   const gap = mode === 'pick' ? 0 : 5, pitch = ($('track').clientWidth + gap) / n;
   $('head').style.transform = `translateX(${(at * pitch + (pitch - gap) / 2).toFixed(2)}px)`;
-  $('head').classList.toggle('count', bar < 0);
-  $('head').style.visibility = bar >= BARS ? 'hidden' : '';
+  $('head').style.visibility = bar < 0 || bar >= BARS ? 'hidden' : '';
   // the string to pluck, gold on the diagram of the chord that is showing
   if (mode === 'pick' && bar >= 0 && bar < BARS && p[box] !== undefined && R.gold !== bar * 8 + box && Math.floor(q / 4) === bar) {
     R.gold = bar * 8 + box; $('now-svg').innerHTML = diagramSvg(seqAt(bar), null, 6 - stringIn(seqAt(bar), p[box]));
@@ -1060,7 +1126,7 @@ function paintTabs() {
   const on = mode === 'mix' ? -1 : chosen.strum;
   $('tabs').innerHTML = [-1, ...LESSON.keys()].map(i => `<button class="chip${i === on ? ' active' : ''}" data-i="${i}">${i < 0 ? 'חימום' : 'תרגיל ' + (i + 1)}</button>`).join('');
   $('tabs').querySelectorAll('.chip').forEach(b => b.onclick = () => openExercise(+b.dataset.i));
-  $('bpm-now').textContent = '♩ = ' + bpm; $('next-ex').style.display = 'none'; $('go').classList.remove('again');
+  $('next-ex').style.display = 'none'; $('go').classList.remove('again');
 }
 function openExercise(i) {
   if (listening) stopMic();
@@ -1153,7 +1219,15 @@ if (!SEQS.length) { metro = false; $('pickhow').remove(); document.querySelector
 else {
   $('seq').innerHTML = SEQS.map((q, i) => `<option value="${i}">${q.join(' → ')}</option>`).join('');
   $('seq').onchange = e => { stopRun(); stopDemo(); marks = []; seq = SEQS[e.target.value]; openRhythm(); };
-  chipGroup('speeds', 'bpm', () => bpm, v => bpm = +v);
+  chipGroup('speeds', 'bpm', () => bpm, v => { bpm = +v; $('bpm-in').value = bpm; });
+  const box = $('bpm-in'); box.value = bpm;
+  box.onfocus = () => box.select();
+  box.onkeydown = e => { if (e.key === 'Enter') box.blur(); };
+  box.onchange = () => {
+    const v = cleanBpm(box.value, bpm), same = v === bpm; box.value = v; if (same) return;
+    bpm = v; document.querySelectorAll('#speeds .chip').forEach(o => o.classList.toggle('active', +o.dataset.bpm === bpm));
+    stopRun(); stopDemo(); marks = []; openRhythm();
+  };
   chipGroup('lens', 'len', () => len, v => len = +v);
 }
 $('go').onclick = () => { if (run) { stopRun(); marks = []; openRhythm(); } else startRun(); };
