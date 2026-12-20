@@ -912,7 +912,7 @@ const howTo = () => LESSON.length && mode === 'strum' ? pat().how : mode === 'pi
 const eighths = () => isGroove() && Object.keys(pat().s).some(x => x % 2);
 const onlyTiming = () => mode === 'pick' && eighths() && bpm > 100;      // which string it was is no longer clear
 const fastNote = () => onlyTiming() ? ' במהירות כזאת סול בודק רק את הקצב, לא איזה מיתר.' : eighths() && bpm > 130 ? ' במהירות כזאת סול עלול לפספס חלק מהפריטות.' : '';
-function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + (TIMES > 1 ? ` חוזרים על השורה ${TIMES} פעמים.` : '') + ' לפני כן יש ספירה של 4.' + fastNote()); }
+function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + (TIMES > 1 ? ` מנגנים את השורה ${TIMES === 2 ? 'פעמיים' : TIMES + ' פעמים'}.` : '') + ' לפני כן יש ספירה של 4.' + fastNote()); }
 
 // ═══ Picking: bass, 3, 2, 1 ═══
 // No beat yet: waits for each string in turn, while the earlier ones ring.
@@ -985,7 +985,7 @@ const EX = {
   4: { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, how: 'פריטה למטה בכל פעימה.' }
 };
 const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').filter(n => EX[n]) : [];
-if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 4)); ROW = Math.ceil(4 / askedSeq.length) * askedSeq.length; BARS = ROW * TIMES; PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
+if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2)); ROW = Math.ceil(4 / askedSeq.length) * askedSeq.length; BARS = ROW * TIMES; PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
 const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
