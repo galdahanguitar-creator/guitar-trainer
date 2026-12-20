@@ -2748,6 +2748,7 @@ async function startRhythm() {
   const ticks = []; for (let b = -song.bpb; b < 0; b++) ticks.push(songT0 + b * bm * 1000);
   songCountIn = { ticks, look: Math.min(500, bm * 1000 * 0.85), offs: null };
   songLag = parseFloat(storeGet('solMicLag')) || 0;   // until this count-in is measured
+  songEar = new ClickEar(); songLagFrom = songLag ? 'kept' : ''; songTried = null; songScore0 = [scoreOk, scoreBad];
   songRunning = true; setGo(true);
   songLoop();
 }
@@ -2774,7 +2775,7 @@ function scoreDueNotes(t) {
     if (n.tied) { if (!songMarks[i - 1]) break; songMarks[i] = songMarks[i - 1]; changed = true; continue; }
     const nt = n.beat * beatMs;
     const win = Math.min(PITCH_WIN_MS, n.beats * beatMs);
-    if (t < nt + hit + win + 30) break;   // its window is still open
+    if (t < nt + songLag + hit + win + 30) break;   // its window is still open
     const cands = songEvents
       .filter(e => !e.used && Math.abs(e.t - songT0 - songLag - nt) <= hit)
       .sort((a, b) => Math.abs(a.t - songT0 - songLag - nt) - Math.abs(b.t - songT0 - songLag - nt));
@@ -2808,6 +2809,76 @@ function fastLag(first, beat, n, times, known) {
   const g = groups[0].sort((a, b) => a - b), r = g[g.length >> 1];
   return Math.max(0, known && Math.abs(known - r - beat) < Math.abs(known - r) ? r + beat : r);
 }
+// The metronome as the microphone hears it: only the very high sounds, where there is no wind and little guitar.
+// One quiet click can be lost in the noise, so all the clicks are laid over each other.
+const CLICK_STEP = 5, CLICK_MIN = 0.7;
+class ClickEar {
+  constructor() { this.e = new Map(); this.last = 0; }
+  push(x, sr, now) {
+    const want = this.last ? (now - this.last) * sr / 1000 : 0, n = Math.min(x.length - 600, Math.round(want)); this.last = now;
+    if (n < 1) return;
+    let y = x.subarray(x.length - n - 600);
+    for (let k = 0; k < 2; k++) {
+      const w = 2 * Math.PI * Math.min(4500, sr * 0.3) / sr, c = Math.cos(w), al = Math.sin(w) / Math.SQRT2, q = (1 + c) / 2 / (1 + al), a1 = -2 * c / (1 + al), a2 = (1 - al) / (1 + al), o = new Float32Array(y.length);
+      for (let i = 2; i < y.length; i++) o[i] = q * (y[i] - 2 * y[i - 1] + y[i - 2]) - a1 * o[i - 1] - a2 * o[i - 2];
+      y = o;
+    }
+    for (let i = y.length - n; i < y.length; i++) { const s = Math.floor((now - (y.length - i) * 1000 / sr) / CLICK_STEP); this.e.set(s, (this.e.get(s) || 0) + y[i] * y[i]); }
+  }
+  // clicks: when each was played. How much later they are heard, or null if they are not heard clearly
+  lag(clicks, beat) {
+    const n = Math.floor(Math.min(500, beat) / CLICK_STEP), rows = [];
+    for (const t of clicks) {
+      const s = Math.floor(t / CLICK_STEP), v = Array.from({ length: n + 2 }, (_, i) => this.e.get(s + i) || 0), ref = [...v].sort((a, b) => a - b)[n >> 1] || 1e-12;
+      rows.push(v.map(z => Math.log((z + 1e-12) / (ref + 1e-12))));
+    }
+    const score = Array.from({ length: n }, (_, i) => rows.map(r => Math.max(r[i], r[i + 1])).sort((a, b) => a - b)[Math.floor(rows.length * 0.3)]);
+    const top = Math.max(...score), at = score.indexOf(top);
+    if (top < CLICK_MIN || score.some((z, i) => Math.abs(i - at) > 8 && z > 0.7 * top)) return null;
+    let i = at; while (i > 0 && at - i < 4 && score[i - 1] > 0.6 * top) i--;
+    return (i + 1) * CLICK_STEP + 10;
+  }
+}
+// How late this device hears its own clicks: from the count-in, and if that was not clear (wind, a quiet speaker), from the
+// clicks that follow, and then everything played so far is marked again. songLagFrom: where the delay came from.
+let songEar = null, songLagFrom = '', songTried = null, songScore0 = [0, 0], earAnalyser = null;
+const EAR_TO_PLUCK = -35;        // a click is timed at its start, a pluck (songFrame) a little differently
+function trackLag(now) {
+  const c = songCountIn, beat = songBeatMs(), done = Math.floor((now - songT0 - Math.min(500, beat) - 15) / beat);   // the last click that can be measured
+  if (songLagFrom === 'clicks' || done < -1 || done === songTried) return false;
+  songTried = done;
+  let l = songEar.lag(Array.from({ length: Math.min(done, Math.ceil(songTotalBeats()) - 1) + 1 + song.bpb }, (_, i) => songT0 + (i - song.bpb) * beat), beat);
+  const first = !c.offs;
+  if (l === null) { if (first) measureLag(); return false; }
+  l = Math.max(0, l + EAR_TO_PLUCK);
+  if (beat < 500 && songLag && Math.abs(songLag - l - beat) < Math.abs(songLag - l)) l += beat;   // fast clicks: one whole beat later
+  const move = Math.abs(l - songLag);
+  songLag = l; songLagFrom = 'clicks'; if (first && beat >= 500) storeSet('solMicLag', String(Math.round(l)));
+  c.offs = c.offs || [];
+  if (first || move > 20) markAgain();
+  return true;
+}
+// All the notes so far are marked from the start, with the delay known now
+function markAgain() {
+  songMarks = song.notes.map(() => null); songOffsets = []; [scoreOk, scoreBad] = songScore0;
+  const from = songT0 + songLag - songWin(SONG_HIT_MS); songEvents.forEach(e => { e.used = e.t < from; });
+  scoreDueNotes(performance.now() - songT0); updateScore();
+}
+// The clicks were never heard (headphones): the student's own steady place is taken as the beat
+function settleLag() {
+  if (songLagFrom !== 'clicks' && songLagFrom !== 'plucks') {
+    const N = song.notes.filter(n => !n.tied), beat = songBeatMs(), gap = Math.min(...N.map(n => n.beats)) * beat;
+    const at = N.map(n => songEvents.filter(e => pitchHeld(n.midi, e.t, e.t + Math.min(PITCH_WIN_MS, n.beats * beat)) >= PITCH_HOLD_MS).map(e => e.t - songT0 - n.beat * beat).filter(d => d > -100 && d < 600));
+    let best = null, most = 0, ds = [];
+    for (let l = 0; l <= Math.min(500, Math.max(250, gap * 0.8)); l += 10) {
+      const near = at.map(a => a.map(d => d - l).filter(d => Math.abs(d) <= 100).sort((x, y) => Math.abs(x) - Math.abs(y))[0]).filter(d => d !== undefined), p = near.reduce((s, d) => s + 1 - Math.abs(d) / 150, 0);
+      if (p > most + 0.01) { most = p; best = l; ds = near; }
+    }
+    if (ds.length >= Math.max(3, N.length * 0.4)) { songLag = Math.max(0, best + ds.sort((a, b) => a - b)[ds.length >> 1]); songLagFrom = 'student'; markAgain(); }
+  }
+  scoreDueNotes(Infinity);
+}
+
 // Each count-in click: the first pluck the microphone heard soon after it. If most clicks were
 // heard, at much the same delay, that delay is this device's lag (kept for runs where the clicks
 // are not heard, e.g. with headphones). The count-in sounds are then set aside.
@@ -2816,13 +2887,13 @@ function measureLag() {
   c.offs = c.ticks.map(tk => { const e = songEvents.find(e => e.t >= tk - 30 && e.t <= tk + c.look); return e ? e.t - tk : null; });
   if (c.look < 400) {
     const lag = fastLag(c.ticks[0], c.ticks[1] - c.ticks[0], c.ticks.length, songEvents.map(e => e.t), songLag);
-    if (lag !== null) songLag = lag;
+    if (lag !== null) { songLag = lag; songLagFrom = 'plucks'; }
     songEvents.forEach(e => { if (e.t < songT0 + songLag - songWin(SONG_HIT_MS)) e.used = true; });
     return;
   }
   const got = c.offs.filter(o => o !== null).sort((a, b) => a - b);
   if (got.length >= Math.max(2, c.ticks.length - 1) && got[got.length - 1] - got[0] <= 60) {
-    songLag = Math.max(0, got[Math.floor(got.length / 2)]);
+    songLag = Math.max(0, got[Math.floor(got.length / 2)]); songLagFrom = 'plucks';
     storeSet('solMicLag', String(Math.round(songLag)));
   }
   songEvents.forEach(e => { if (e.t <= c.ticks[c.ticks.length - 1] + c.look) e.used = true; });
@@ -2835,7 +2906,8 @@ function songTimingLine() {
   const med = o[Math.floor(o.length / 2)];
   const sec = (Math.round(Math.abs(med) / 50) * 0.05).toFixed(2).replace(/0$/, '');
   let txt;
-  if (Math.abs(med) < 40) txt = '👌 התזמון שלך מדויק: בדרך כלל ניגנת בדיוק על הקליק.';
+  if (songLagFrom === 'student') txt = 'לא שמעתי את הקליקים (אולי יש אוזניות?), אז בדקתי אם אתה יציב, ולא אם אתה בדיוק על הקליק.';
+  else if (Math.abs(med) < 40) txt = '👌 התזמון שלך מדויק: בדרך כלל ניגנת בדיוק על הקליק.';
   else if (med > 0) txt = '⏳ בדרך כלל ניגנת קצת <b>אחרי</b> הקליק (בערך ' + sec + ' שנייה). נסה לנגן בדיוק איתו.';
   else txt = '⚡ בדרך כלל ניגנת קצת <b>לפני</b> הקליק (בערך ' + sec + ' שנייה). נסה לא למהר.';
   return '<span class="res-line">' + txt + '</span>';
@@ -2875,7 +2947,7 @@ function songDebugLine() {
     return (i + 1) + ' ' + songMarks[i] + ' [' + n.name + (Math.floor(n.midi / 12) - 1) + '] ' + (heard || '—') + ' | ' + (ev || '—');
   }).filter(Boolean);
   const c = songCountIn && songCountIn.offs;
-  rows.unshift('lag ' + Math.round(songLag) + ' ms · count-in clicks heard at ' + (c ? c.map(o => o === null ? '—' : Math.round(o)).join(',') : '?'));
+  rows.unshift('lag ' + Math.round(songLag) + ' ms (' + songLagFrom + ') · count-in clicks heard at ' + (c ? c.map(o => o === null ? '—' : Math.round(o)).join(',') : '?'));
   return '<span class="res-line" dir="ltr" style="font-family:monospace;font-size:0.7em;text-align:left">' + (rows.join('<br>') || 'debug: all on time') + '</span>';
 }
 
@@ -2886,8 +2958,8 @@ function songLoop() {
   const beat = t / songBeatMs();
   let changed = false;
   if (songMode === 'rhythm') {
-    if (songCountIn && !songCountIn.offs && performance.now() > songCountIn.ticks[songCountIn.ticks.length - 1] + songCountIn.look) measureLag();
-    changed = scoreDueNotes(t);
+    changed = trackLag(performance.now());
+    if (songLagFrom && songCountIn.offs) changed = scoreDueNotes(t) || changed;
     const st = document.getElementById('song-status');
     if (beat < 0) st.innerHTML = '<span class="count">' + (Math.floor(beat + song.bpb) + 1) + '</span>';
     else if (st.textContent) st.textContent = '';
@@ -2896,8 +2968,8 @@ function songLoop() {
   song.notes.forEach((n, i) => { if (n.beat <= beat + 1e-6) idx = i; });
   if (idx !== songIdx) { songIdx = idx; changed = true; songBoard(); }
   if (changed) renderSongStaff();
-  const endMs = songTotalBeats() * songBeatMs() + (songMode === 'rhythm' ? SONG_HIT_MS + PITCH_WIN_MS + 80 : 200);
-  if (t >= endMs) { finishSong(); return; }
+  const endMs = songTotalBeats() * songBeatMs() + (songMode === 'rhythm' ? songLag + SONG_HIT_MS + PITCH_WIN_MS + 80 : 200);
+  if (t >= endMs) { if (songMode === 'rhythm') settleLag(); finishSong(); return; }
   songTimer = requestAnimationFrame(songLoop);
 }
 
@@ -3260,8 +3332,9 @@ async function startMic() {
     audioCtx  = new (window.AudioContext || window.webkitAudioContext)();
     analyser  = audioCtx.createAnalyser();
     analyser.fftSize = 2048; // smaller = faster on mobile
+    earAnalyser = audioCtx.createAnalyser(); earAnalyser.fftSize = 8192;   // longer, so that a slow phone does not miss a click
     const src = audioCtx.createMediaStreamSource(micStream);
-    src.connect(analyser);
+    src.connect(analyser); src.connect(earAnalyser);
     // iOS Safari: resume AudioContext after user gesture
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     listening = true;
@@ -3320,6 +3393,7 @@ function detectLoop() {
   }
 
   if (gameMode === 'song') {
+    if (songRunning && songMode === 'rhythm' && songEar) { const x = new Float32Array(earAnalyser.fftSize); earAnalyser.getFloatTimeDomainData(x); songEar.push(x, audioCtx.sampleRate, now); }
     songFrame(freq, rms, LOUD, dt, now);
     raf = requestAnimationFrame(detectLoop);
     return;
