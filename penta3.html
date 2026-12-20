@@ -254,7 +254,11 @@
   .chip-btn { border: 1.5px solid #DDE3EB; background: #fff; color: #2C3E5D; border-radius: 16px;
     padding: 4px 12px; font: inherit; cursor: pointer; }
   .chip-btn.active { background: #2C3E5D; border-color: #2C3E5D; color: #fff; }
-  #song-bpm { unicode-bidi: isolate; color: #9AA5B4; font-size: 0.85em; }
+  #song-bpm { unicode-bidi: isolate; position: relative; white-space: nowrap; color: #767676; }
+  #song-bpm input { width: 3.4em; font: inherit; font-size: 16px; text-align: center; color: #111; background: #fff; border: 1px solid #cfcfcf; border-radius: 6px; padding: 4px 2px; -moz-appearance: textfield; appearance: textfield; }
+  #song-bpm input::-webkit-inner-spin-button, #song-bpm input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  #song-bpm input:focus { outline: 2px solid #111; outline-offset: 1px; }
+  #song-bpm small { position: absolute; top: 100%; right: 0; width: 54px; text-align: center; font-size: 12px; visibility: hidden; } #song-bpm:focus-within small { visibility: visible; }
   .song-next { display: block; margin: 10px auto 2px; padding: 10px 14px; max-width: 520px; border-radius: 10px;
     background: rgba(46,125,50,0.10); border: 1.5px solid #2e7d32; color: #1E2B42; font-size: 0.85em; font-weight: 600; }
   .song-next-btn { display: block; margin: 8px auto 0; background: #2e7d32; color: #fff; border: none; border-radius: 8px;
@@ -821,7 +825,7 @@
         <button class="chip-btn" id="song-sp-1" onclick="setSongSpeed(SONG_SPEEDS[1])">80</button>
         <button class="chip-btn" id="song-sp-2" onclick="setSongSpeed(SONG_SPEEDS[2])">100</button>
         <button class="chip-btn" id="song-sp-3" onclick="setSongSpeed(SONG_SPEEDS[3])">120 · אתגר</button>
-        <bdi id="song-bpm" dir="ltr"></bdi>
+        <label id="song-bpm" dir="ltr">♩ = <input id="song-bpm-in" type="number" min="40" max="220" step="1" inputmode="numeric" aria-label="קצב המטרונום, מספר בין 40 ל-220" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="typeSongBpm()"><small>40–220</small></label>
         <button class="chip-btn" id="song-tab-btn" onclick="toggleSongTab()"></button>
       </div>
       <details class="song-settings"><summary>⚙️ הגדרות</summary>
@@ -2446,7 +2450,7 @@ const SONG_HELP = {
 const SONG_GO = { listen: '▶ השמע', step: '▶ התחל', rhythm: '▶ התחל בקצב' };
 const MARK_COLOR = { ok: '#2e7d32', early: '#e08a00', late: '#e08a00', fixed: '#e08a00', wrong: '#e53935', miss: '#e53935' };
 
-let song = null, songMode = 'listen', songSpeed = 1;
+let song = null, songMode = 'listen', songSpeed = 1, songBpm = 0;   // songBpm: a tempo the student typed (0: the song's own, times songSpeed)
 const SONG_SPEEDS = [1, 80 / 60, 100 / 60, 2];   // 60/80/100/120 for songs written at 60
 let songRunning = false, songCtx = null, songTimer = null;
 let songT0 = 0;          // performance.now() when beat 0 of the melody is heard
@@ -2465,7 +2469,13 @@ let stepSetAt = 0, stepWrongShown = false;
 const pluckCache = {};
 let tickBuf = null;
 
-function songBeatMs() { return 60000 / (song.tempo * songSpeed); }
+function songTempo() { return songBpm || song.tempo * songSpeed; }
+function songBeatMs() { return 60000 / songTempo(); }
+// Faster than the speed buttons go: the notes are closer together, so the timing windows shrink with them
+function songWin(ms) {
+  const g = Math.min(1, ...song.notes.filter(n => !n.tied).map(n => n.beats));
+  return ms * Math.min(1, g * songBeatMs() / Math.min(250, g * 60000 / (song.tempo * Math.max(...SONG_SPEEDS))));
+}
 // Notes the student actually plays (a tied note is held, not played)
 function songPlayable() { return song.notes.filter(n => !n.tied).length; }
 function songTotalBeats() { const l = song.notes[song.notes.length - 1]; return l.beat + l.beats; }
@@ -2489,7 +2499,7 @@ function startSong(m) {
     b.onclick = () => { if (x !== song) startSong(x); };
     set.appendChild(b);
   });
-  setSongSpeed(songSpeed);
+  showSongSpeed();
   setSongMode(songMode);
 }
 
@@ -2518,7 +2528,7 @@ function setSongMode(mode) {
   songTabLabel();
   setGo(false);   // the start button names the mode just picked
   ['listen', 'step', 'rhythm'].forEach(m => document.getElementById('song-m-' + m).classList.toggle('active', m === mode));
-  document.getElementById('song-help').textContent = SONG_HELP[mode];
+  songHelpText();
   document.querySelectorAll('#song-panel [id^="song-sp-"], #song-bpm')
     .forEach(e => e.style.display = mode === 'step' ? 'none' : '');
   document.getElementById('song-status').textContent = '';
@@ -2529,9 +2539,24 @@ function setSongMode(mode) {
 
 function setSongSpeed(x) {
   stopSongRun();
-  songSpeed = x;
-  SONG_SPEEDS.forEach((v, i) => document.getElementById('song-sp-' + i).classList.toggle('active', Math.abs(v - x) < 1e-6));
-  document.getElementById('song-bpm').textContent = '♩ = ' + Math.round(song.tempo * x);
+  songSpeed = x; songBpm = 0;
+  showSongSpeed();
+}
+// Very fast short notes run into each other in the microphone: say so instead of blaming the student
+function songHelpText() {
+  const short = Math.min(...song.notes.filter(n => !n.tied).map(n => n.beats)) * songBeatMs();
+  document.getElementById('song-help').textContent = SONG_HELP[songMode] + (songMode === 'rhythm' && songBpm > song.tempo && short < 280 ? ' במהירות כזאת סול עלול לפספס חלק מהתווים.' : '');
+}
+function showSongSpeed() {
+  songHelpText();
+  SONG_SPEEDS.forEach((v, i) => document.getElementById('song-sp-' + i).classList.toggle('active', !songBpm && Math.abs(v - songSpeed) < 1e-6));
+  document.getElementById('song-bpm-in').value = Math.round(songTempo());
+}
+// A typed tempo: a whole number between 40 and 220. It stays for the next exercises, until a speed button is pressed
+function typeSongBpm() {
+  const n = Math.round(parseFloat(document.getElementById('song-bpm-in').value));
+  if (n && n !== Math.round(songTempo())) { stopSongRun(); songBpm = Math.max(40, Math.min(220, n)); }
+  showSongSpeed();
 }
 
 function songHintChanged() { songBoard(); }
@@ -2744,7 +2769,7 @@ function anyPitch(from, to) { return pitchFrames.some(f => f.t >= from && f.t <=
 // Reading the pitch only right at the attack failed on real guitars: an open string, or
 // the previous note still ringing, sounds like another pitch for the first moments.
 function scoreDueNotes(t) {
-  const beatMs = songBeatMs();
+  const beatMs = songBeatMs(), hit = songWin(SONG_HIT_MS), onTime = songWin(SONG_ON_TIME_MS);
   let changed = false;
   for (let i = 0; i < song.notes.length; i++) {
     if (songMarks[i]) continue;
@@ -2752,15 +2777,15 @@ function scoreDueNotes(t) {
     if (n.tied) { if (!songMarks[i - 1]) break; songMarks[i] = songMarks[i - 1]; changed = true; continue; }
     const nt = n.beat * beatMs;
     const win = Math.min(PITCH_WIN_MS, n.beats * beatMs);
-    if (t < nt + SONG_HIT_MS + win + 30) break;   // its window is still open
+    if (t < nt + hit + win + 30) break;   // its window is still open
     if (n.legato) {
       const base = songT0 + songLag + nt;
-      if (pitchHeld(n.midi, base - SONG_HIT_MS, base + win) >= PITCH_HOLD_MS) {
+      if (pitchHeld(n.midi, base - hit, base + win) >= PITCH_HOLD_MS) {
         songMarks[i] = 'ok'; scoreOk++; flashOk(); changed = true; continue;
       }
     }
     const cands = songEvents
-      .filter(e => !e.used && Math.abs(e.t - songT0 - songLag - nt) <= SONG_HIT_MS)
+      .filter(e => !e.used && Math.abs(e.t - songT0 - songLag - nt) <= hit)
       .sort((a, b) => Math.abs(a.t - songT0 - songLag - nt) - Math.abs(b.t - songT0 - songLag - nt));
     let mark = 'miss', used = null;
     for (const e of cands) {
@@ -2768,7 +2793,7 @@ function scoreDueNotes(t) {
       if (pitchHeld(n.midi, from, to) >= PITCH_HOLD_MS) {
         const d = e.t - songT0 - songLag - nt;
         songOffsets.push(d);
-        mark = Math.abs(d) <= SONG_ON_TIME_MS ? 'ok' : (d < 0 ? 'early' : 'late');
+        mark = Math.abs(d) <= onTime ? 'ok' : (d < 0 ? 'early' : 'late');
         used = e; break;
       }
       if (mark === 'miss' && anyPitch(from, to)) { mark = 'wrong'; used = e; }   // a note, but not this one
@@ -2783,12 +2808,27 @@ function scoreDueNotes(t) {
   return changed;
 }
 
+// Fast clicks: a late one can be heard only after the next was played. So only where the sounds fall between
+// two clicks is measured, and the lag last measured at an ordinary tempo tells if a whole beat is to be added.
+function fastLag(first, beat, n, times, known) {
+  const at = times.filter(t => t >= first - 10 && t < first + (n - 0.1) * beat).map(t => (t - first + 10) % beat - 10);
+  const groups = at.map(r => at.filter(x => Math.abs(x - r) <= 30)).sort((a, b) => b.length - a.length);
+  if (!groups.length || groups[0].length < Math.max(2, n - 1)) return null;
+  const g = groups[0].sort((a, b) => a - b), r = g[g.length >> 1];
+  return Math.max(0, known && Math.abs(known - r - beat) < Math.abs(known - r) ? r + beat : r);
+}
 // Each count-in click: the first pluck the microphone heard soon after it. If most clicks were
 // heard, at much the same delay, that delay is this device's lag (kept for runs where the clicks
 // are not heard, e.g. with headphones). The count-in sounds are then set aside.
 function measureLag() {
   const c = songCountIn;
   c.offs = c.ticks.map(tk => { const e = songEvents.find(e => e.t >= tk - 30 && e.t <= tk + c.look); return e ? e.t - tk : null; });
+  if (c.look < 400) {
+    const lag = fastLag(c.ticks[0], c.ticks[1] - c.ticks[0], c.ticks.length, songEvents.map(e => e.t), songLag);
+    if (lag !== null) songLag = lag;
+    songEvents.forEach(e => { if (e.t < songT0 + songLag - songWin(SONG_HIT_MS)) e.used = true; });
+    return;
+  }
   const got = c.offs.filter(o => o !== null).sort((a, b) => a - b);
   if (got.length >= Math.max(2, c.ticks.length - 1) && got[got.length - 1] - got[0] <= 60) {
     songLag = Math.max(0, got[Math.floor(got.length / 2)]);
