@@ -213,16 +213,25 @@ function fftMag(x) {                                   // Hann window, radix-2, 
 }
 
 // The spectrum's peaks, as [midi (fractional), magnitude]
+const AROUND = 12, STANDS_OUT = 4;
 function spectralPeaks(x, sr) {
   const m = fftMag(x), hz = sr / x.length, out = [];
   const a = Math.floor(75 / hz), b = Math.min(m.length - 2, Math.ceil(1800 / hz));
+  // Wind and street noise are spread out, a string is one sharp line: only what stands well above its surroundings counts
+  const near = new Float32Array(2 * AROUND + 1), clear = new Float32Array(m.length);
   let top = 0;
-  for (let i = a; i <= b; i++) if (m[i] > top) top = m[i];
   for (let i = a; i <= b; i++) {
-    if (m[i] < top * 0.004 || m[i] <= m[i - 1] || m[i] < m[i + 1]) continue;
+    if (m[i] <= m[i - 1] || m[i] < m[i + 1]) continue;
+    for (let j = -AROUND; j <= AROUND; j++) near[j + AROUND] = m[Math.max(1, i + j)];
+    near.sort();
+    const floor = near[AROUND] * STANDS_OUT;
+    if (m[i] > floor) { clear[i] = Math.sqrt(m[i] * m[i] - floor * floor); if (clear[i] > top) top = clear[i]; }
+  }
+  for (let i = a; i <= b; i++) {
+    if (!clear[i] || clear[i] < top * 0.004) continue;
     const l = Math.log(m[i - 1] + 1e-12), c = Math.log(m[i] + 1e-12), r = Math.log(m[i + 1] + 1e-12);
     const d = 0.5 * (l - r) / (l - 2 * c + r);
-    out.push([69 + 12 * Math.log2((i + d) * hz / 440), m[i]]);
+    out.push([69 + 12 * Math.log2((i + d) * hz / 440), clear[i]]);
   }
   return out;
 }
@@ -293,7 +302,9 @@ function judgeChord(h, pcs, spec, midi) {
   const own = spec ? Array.from({ length: 12 }, (_, p) => {
     const top = Math.max(...spec) || 1; let f = 0;
     if (pcs.has(p)) midi.forEach(m => { if (m !== null && m % 12 === p) f = Math.max(f, spec[m - LO] / top); });
-    else for (let n = LO; n <= HI; n++) if (n % 12 === p && a(n) > STRAY * 0.6) f = Math.max(f, spec[n - LO] / top);
+    else for (let n = LO; n <= HI; n++) if (n % 12 === p && a(n) > STRAY * 0.6) {
+      const s = spec[n - LO] / top, up = spec[n + 12 - LO] / top; f = Math.max(f, n >= 55 ? s : up > 0.3 * s ? Math.min(s, 2 * up) : 0);   // a low string also sounds its octave; wind does not
+    }
     return f;
   }) : null;
   const missing = [], stray = [];
@@ -388,9 +399,16 @@ class PickDetector {
 // ═══ Playing on the beat ═══
 // When was something struck? Every 10 ms the spectrum of the last 85 ms is compared with that of 80 ms
 // earlier. A shorter window hears the slow beating of ringing strings as new strums, and misses light upstrokes.
-const LV_REF = 15, LV_MIN = 0.02, LV_FADE = 0.999, ON_N = 4096, ON_HOP = 10, ON_BACK = 8, ON_MIN = 0.125, ON_GAP = 130;
+const LV_REF = 15, LV_MIN = 0.02, LV_FADE = 0.999, ON_N = 4096, ON_HOP = 10, ON_BACK = 8, ON_MIN = 0.125, ON_GAP = 130, NOISE_UP = 3;
 class OnsetFinder {
-  constructor() { this.f = []; this.v = []; this.t = 0; this.hits = []; this.peak = 0; }
+  constructor() { this.f = []; this.v = []; this.t = 0; this.hits = []; this.peak = 0; this.back = []; this.floor = null; }
+  // The background (wind, street), learned while nobody plays: per frequency, smoothed so that a ringing string is not part of it
+  learned() {
+    if (this.back.length < 20) return;
+    const n = this.back[0].length, mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+    const f = Array.from({ length: n }, (_, k) => mid(this.back.map(r => r[k])));
+    this.floor = f.map((_, k) => NOISE_UP * mid(f.slice(Math.max(0, k - 6), k + 7))); this.back = null; this.hits = []; this.peak = 0;
+  }
   // How loud this guitar is in this microphone, against a close one: 1 = close, 0.05 = far or soft
   get level() { return Math.max(LV_MIN, Math.min(1, this.peak / LV_REF)); }
   // x: the latest samples, ending now. Adds to hits the peaks of new sound (about 50-70 ms after the strum).
@@ -403,9 +421,10 @@ class OnsetFinder {
       const end = x.length - Math.round((now - this.t) * sr / 1000), m = fftMag(x.subarray(end - ON_N, end)), r = new Float32Array(b - a + 1);
       let top = 0; for (let i = a; i <= b; i++) top = Math.max(top, r[i - a] = m[i]);
       this.peak = Math.max(top, this.peak * LV_FADE);
+      if (this.back && this.back.length < 400) this.back.push(r);
       this.f.push(r); if (this.f.length <= ON_BACK) continue;
-      const o = this.f.shift(), k10 = 10 / this.level, L = z => Math.log(1 + k10 * z); let v = 0;
-      for (let k = 0; k < r.length; k++) v += Math.max(0, L(r[k]) - L(Math.max(o[k], o[k - 1] || 0, o[k + 1] || 0)));
+      const o = this.f.shift(), lev = this.level / 10, F = this.floor; let v = 0;
+      for (let k = 0; k < r.length; k++) { const s = F ? Math.max(lev, F[k]) : lev; v += Math.max(0, Math.log((s + r[k]) / (s + Math.max(o[k], o[k - 1] || 0, o[k + 1] || 0)))); }
       this.v.push(v / r.length); if (this.v.length > 9) this.v.shift();
       const mid = this.v[4], t = this.t - 4 * ON_HOP;
       if (this.v.length === 9 && mid > ON_MIN && this.v.every(q => q <= mid)) {
@@ -667,7 +686,7 @@ async function startRun() {
   for (let b = -4; b < BARS * per; b++) tick(ctx, a0 + b * beat, b < 0 ? b === -4 : b % per === 0);
   const t0 = performance.now() + (a0 - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
   marks = [];
-  run = { ctx, t0, beat: beat * 1000, bar: beat * per * 1000, tile: [], raw: [], strums: [], i: 0, cand: null, lag: parseFloat(store.get('solMicLag')) || 0, lagDone: false, offs: [], shown: null, log: [] };
+  run = { ctx, t0, beat: beat * 1000, bar: beat * per * 1000, tile: [], ear: new ClickEar(), strums: [], i: 0, cand: null, lag: parseFloat(store.get('solMicLag')) || 0, lagDone: false, offs: [], shown: null, log: [] };
   run.a0 = a0; run.seen = null; run.laneBar = 0;
   clearReport();
   if (isGroove()) { setupGroove(run); startTake(run); }
@@ -691,30 +710,71 @@ function lowLevel(all, sr) {
   return Math.sqrt(e / 1024);
 }
 
-// Fast clicks: a late one can be heard only after the next was played. So only where the sounds fall between
-// two clicks is measured, and the lag last measured at an ordinary tempo tells if a whole beat is to be added.
-function fastLag(first, beat, n, times, known) {
-  const at = times.filter(t => t >= first - 10 && t < first + (n - 0.1) * beat).map(t => (t - first + 10) % beat - 10);
-  const groups = at.map(r => at.filter(x => Math.abs(x - r) <= 30)).sort((a, b) => b.length - a.length);
-  if (!groups.length || groups[0].length < Math.max(2, n - 1)) return null;
-  const g = groups[0].sort((a, b) => a - b), r = g[g.length >> 1];
-  return Math.max(0, known && Math.abs(known - r - beat) < Math.abs(known - r) ? r + beat : r);
+// The metronome as the microphone hears it: only the very high sounds, where there is no wind and little guitar.
+// One quiet click can be lost in the noise, so all the clicks are laid over each other.
+const CLICK_STEP = 5, CLICK_MIN = 0.7;
+class ClickEar {
+  constructor() { this.e = new Map(); this.last = 0; }
+  push(x, sr, now) {
+    const want = this.last ? (now - this.last) * sr / 1000 : 0, n = Math.min(x.length - 600, Math.round(want)); this.last = now;
+    if (n < 1) return;
+    let y = x.subarray(x.length - n - 600);
+    for (let k = 0; k < 2; k++) {
+      const w = 2 * Math.PI * Math.min(4500, sr * 0.3) / sr, c = Math.cos(w), al = Math.sin(w) / Math.SQRT2, q = (1 + c) / 2 / (1 + al), a1 = -2 * c / (1 + al), a2 = (1 - al) / (1 + al), o = new Float32Array(y.length);
+      for (let i = 2; i < y.length; i++) o[i] = q * (y[i] - 2 * y[i - 1] + y[i - 2]) - a1 * o[i - 1] - a2 * o[i - 2];
+      y = o;
+    }
+    for (let i = y.length - n; i < y.length; i++) { const s = Math.floor((now - (y.length - i) * 1000 / sr) / CLICK_STEP); this.e.set(s, (this.e.get(s) || 0) + y[i] * y[i]); }
+  }
+  // clicks: when each was played. How much later they are heard, or null if they are not heard clearly
+  lag(clicks, beat) {
+    const n = Math.floor(Math.min(500, beat) / CLICK_STEP), rows = [];
+    for (const t of clicks) {
+      const s = Math.floor(t / CLICK_STEP), v = Array.from({ length: n + 2 }, (_, i) => this.e.get(s + i) || 0), ref = [...v].sort((a, b) => a - b)[n >> 1] || 1e-12;
+      rows.push(v.map(z => Math.log((z + 1e-12) / (ref + 1e-12))));
+    }
+    const score = Array.from({ length: n }, (_, i) => rows.map(r => Math.max(r[i], r[i + 1])).sort((a, b) => a - b)[Math.floor(rows.length * 0.3)]);
+    const top = Math.max(...score), at = score.indexOf(top);
+    if (top < CLICK_MIN || score.some((z, i) => Math.abs(i - at) > 8 && z > 0.7 * top)) return null;
+    let i = at; while (i > 0 && at - i < 4 && score[i - 1] > 0.6 * top) i--;
+    return (i + 1) * CLICK_STEP + 10;
+  }
 }
-
-// How late this device hears its own clicks (a phone adds 0.2-0.3 s), from the count-in.
-// With headphones the clicks are not heard, and the last measured lag is kept.
-function measureRunLag() {
-  const look = Math.min(500, run.beat * 0.85), offs = [];
-  if (look < 400) { const l = fastLag(run.t0 - 4 * run.beat, run.beat, 4, run.raw, run.lag); if (l !== null) run.lag = l; run.lagDone = true; return; }
-  for (let b = -4; b < 0; b++) { const tk = run.t0 + b * run.beat, e = run.raw.find(t => t >= tk - 30 && t <= tk + look); if (e) offs.push(e - tk); }
-  offs.sort((x, y) => x - y);
-  if (offs.length >= 3 && offs[offs.length - 1] - offs[0] <= 60) { run.lag = Math.max(0, offs[offs.length >> 1]); store.set('solMicLag', String(Math.round(run.lag))); }
-  run.lagDone = true;
+// How late this device hears its own clicks (a phone adds 0.2-0.3 s), from the count-in, and if that was not clear, from the
+// clicks that follow. Until it is known no timing is shown; with headphones it never is, and settleLag decides at the end.
+function measureRunLag(now) {
+  const R = run, done = Math.floor((now - R.t0 - Math.min(500, R.beat) - 15) / R.beat);       // the last click that can be measured
+  if (R.sure || done < -1 || done === R.tried) return;
+  R.tried = done;
+  if (!R.lagDone && R.finder && mode !== 'pick') R.finder.learned();
+  let l = R.ear.lag(Array.from({ length: Math.min(done, BARS * barLen() - 1) + 5 }, (_, i) => R.t0 + (i - 4) * R.beat), R.beat);
+  if (l !== null) {
+    if (R.beat < 500 && R.lag && Math.abs(R.lag - l - R.beat) < Math.abs(R.lag - l)) l += R.beat;   // fast clicks: one whole beat later
+    R.lag = l; R.sure = true; R.late = done >= 0; if (R.beat >= 500) store.set('solMicLag', String(Math.round(l)));
+  }
+  R.lagDone = true;
 }
+// The clicks were never heard (headphones, or a quiet speaker): the student's own steady place is taken as the beat.
+// Then every mark is given again with the right delay.
+function settleLag(R) {
+  if (!R.sure) {
+    const T = R.slots.map(o => R.t0 + o.off), gap = Math.min(...T.slice(1).map((t, i) => t - T[i])), ds = [];
+    let best = null, most = 0;
+    for (let l = 0; l <= Math.min(500, gap * 0.8); l += 10) { const near = T.map(t => R.strikes.map(s => s - t - l).filter(d => Math.abs(d) <= 100)[0]).filter(d => d !== undefined), p = near.reduce((s, d) => s + 1 - Math.abs(d) / 150, 0); if (p > most + 0.01) { most = p; best = l; ds.splice(0, 9999, ...near); } }
+    if (ds.length < Math.max(3, T.length * 0.4)) return;
+    R.lag = Math.max(0, best + ds.sort((a, b) => a - b)[ds.length >> 1]); R.byEar = true;
+  } else if (!R.late) return;
+  const { got } = matchStrikes(R.slots.map(o => slotAt(R, o)), R.strikes, R.reach);
+  R.slots.forEach((o, i) => {
+    o.d = got[i] === null ? null : got[i] - slotAt(R, o);
+    if (o.mark !== 'wrong') o.mark = timingMark(R, o.d, o.heard);
+  });
+  R.sure = true; tileBars();
+}
+const timingMark = (R, d, heard) => d === null ? (heard === 'hit' ? 'ok' : 'miss') : Math.abs(d) <= R.tol ? 'ok' : d < 0 ? 'early' : 'late';
 
 function rhythmFrame(now, g, rms, low) {
   const R = run, t = now - R.t0;
-  if (rms > 0.004 && rms > low * 1.8 && now - (R.raw[R.raw.length - 1] || 0) > 120) R.raw.push(now);
   // strums
   const lv = lowLevel(g.all, audioCtx.sampleRate);
   R.lows = (R.lows || []).filter(l => now - l.t < 160);
@@ -722,7 +782,7 @@ function rhythmFrame(now, g, rms, low) {
   R.lows.push({ t: now, v: lv });
   if (lv > 0.006 && lv > base * 1.5 && now - (R.strums[R.strums.length - 1] || 0) > 220) R.strums.push(now);
 
-  if (!R.lagDone && t > -R.beat * 0.1) measureRunLag();
+  R.ear.push(g.all, audioCtx.sampleRate, now); measureRunLag(now);
   const beatNo = Math.floor((R.seen === null ? t : now - R.seen) / R.beat);   // the screen follows the same clock as the line
   if (beatNo !== R.shown) { R.shown = beatNo; showBeat(beatNo); }
   if (isGroove()) { grooveFrame(now, g, lv); return; }
@@ -961,7 +1021,7 @@ function grooveFrame(now, g, lv) {
     const { got } = matchStrikes(R.slots.map(o => slotAt(R, o)), R.strikes, R.reach);
     for (const o of due) {
       const h = got[R.slots.indexOf(o)], d = h === null ? null : h - slotAt(R, o);
-      o.d = d; o.mark = d === null ? 'miss' : Math.abs(d) <= R.tol ? 'ok' : d < 0 ? 'early' : 'late';
+      o.d = d; o.mark = timingMark(R, d);
       if (o.pluck) {
         const v = o.pluck.verdict(h); o.pluck = null; o.heard = v.k;
         // heard something, but not clearly which string: never blamed on the student
@@ -981,14 +1041,18 @@ function grooveChord(now, g, lv) {
   const R = run, b = R.bar0; if (b >= BARS) return;
   const at = R.t0 + R.lag + b * R.bar;
   if (!R.cand) {
-    const t = R.strikes.find(s => s > at - R.reach && s < at + R.bar - R.reach);
+    // the strongest strum around the beat: a gust of wind or a finger landing just before it is not the chord
+    const to = at + (R.sure ? R.reach : Math.min(R.reach + 300, R.bar / 2)), off = mode === 'pick' ? 50 : 70;
+    if (now < to + 120) return;
+    const H = R.finder.hits.filter(h => h.t - off > at - R.reach && h.t - off < at + R.bar - R.reach), N = H.filter(h => h.t - off <= to);
+    const t = N.length ? N.reduce((a, b) => b.v > a.v ? b : a).t - off : H.length ? H[0].t - off : undefined;
     if (t !== undefined) R.cand = { t, n: 0, sum: null, spec: null };
     else if (now > at + R.bar) { R.chords[b] = 'miss'; R.bar0++; tileBars(); }
     return;
   }
   const c = R.cand; if (now < c.t + ENG_N / g.sr * 1000 + 60 + c.n * 150) return;
   const done = v => { R.chords[b] = v; R.bar0++; R.cand = null; tileBars(); };
-  if (lv < 0.0025) { done('miss'); return; }
+  if (lv < 0.001) { done('miss'); return; }
   const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
   c.sum = a.h.map((v, i) => v / top + (c.sum ? c.sum[i] : 0)); c.spec = a.v.map((v, i) => v / vt + (c.spec ? c.spec[i] : 0));
   if (++c.n < 2) return;
@@ -1002,6 +1066,7 @@ function tileBars() {
   for (let b = 0; b < BARS; b++) {
     const S = R.slots.filter(o => o.bar === b);
     if (!R.chords[b] || !S.every(o => o.mark)) continue;
+    if (!R.sure) { marks[b] = ''; R.tile[b] = ''; continue; }
     const ok = S.filter(o => o.mark === 'ok').length;
     marks[b] = R.chords[b] === 'wrong' || S.some(o => o.mark === 'wrong') ? 'wrong' : S.every(o => o.mark === 'miss') ? 'miss' : ok === S.length ? 'ok' : 'late';
     R.tile[b] = marks[b] === 'ok' ? '✓' : marks[b] === 'miss' ? 'חסר' : R.chords[b] === 'wrong' ? '✗' : `${ok}/${S.length}`;
@@ -1055,8 +1120,11 @@ function sweep() {
 }
 
 function finishGroove() {
+  settleLag(run);
   const R = run, S = R.slots, { extra } = matchStrikes(S.map(o => slotAt(R, o)), R.strikes, R.reach);
-  const extras = extra.filter(t => t > R.t0 + R.lag && t < R.t0 + R.lag + BARS * R.bar - R.reach).length;
+  // only what is about as strong as the student's own strums: the rest is wind, or fingers on the strings
+  const power = t => (R.finder.hits[R.strikes.indexOf(t)] || { v: 0 }).v, own = R.strikes.filter(t => !extra.includes(t)).map(power).sort((a, b) => a - b), real = (own[own.length >> 1] || 0) * 0.8;
+  const extras = extra.filter(t => power(t) >= real && t > R.t0 + R.lag && t < R.t0 + R.lag + BARS * R.bar - R.reach).length;
   stopRun(); drawRhythm(0, -1); drawLane();
   drawReport(R);
   const n = S.length, count = m => S.filter(o => o.mark === m).length, ok = count('ok'), tips = [];
@@ -1073,8 +1141,9 @@ function finishGroove() {
   if (worst && worst[1] > 1) tips.push(`מה שהכי התפספס: ${worst[0]}.`);
   if (extras > 2) tips.push(`שמעתי גם ${extras} פריטות שלא שייכות למקצב.`);
   const ds = S.filter(o => o.d !== null && o.d !== undefined).map(o => o.d).sort((a, b) => a - b), med = ds[ds.length >> 1];
-  if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
-  if (med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
+  if (R.byEar) tips.push('לא שמעתי את הקליקים (אולי יש אוזניות?), אז בדקתי אם אתה יציב, ולא אם אתה בדיוק על הקליק.');
+  else if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
+  if (!R.byEar && med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
   if (LESSON.length) { if (ok >= n * 0.8 && badBar.length < 2 && chosen.strum + 1 === LESSON.length) tips.push(bpm < 90 ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
   else if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
   const good = mode === 'pick' ? n - count('miss') - count('wrong') : ok;
@@ -1101,9 +1170,9 @@ function drawReport(R) {
 }
 function clearReport() { $('report').style.display = 'none'; $('report').innerHTML = ''; }
 
-// On this computer only (not for students): the last run's sound and judgement, to find out why something was misheard.
+// On this computer, or with ?save=1 (not for students): the last run's sound and judgement, to find out why something was misheard.
 // Nothing is sent anywhere; the button saves a file.
-const CAN_SAVE = ['localhost', '127.0.0.1'].includes(location.hostname);
+const CAN_SAVE = URLP.get('save') === '1' || ['localhost', '127.0.0.1'].includes(location.hostname);
 function startTake(R) {
   if (!CAN_SAVE) return;
   const node = audioCtx.createScriptProcessor(4096, 1, 1), src = audioCtx.createMediaStreamSource(stream), rec = R.rec = { parts: [], n: 0, sr: audioCtx.sampleRate, end: 0 };
