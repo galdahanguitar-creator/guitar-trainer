@@ -82,6 +82,10 @@
   #tiles.staff .cur svg { background: linear-gradient(#f6f1df, #f6f1df) 0 14px / 100% 32px no-repeat; }
   #tiles.staff span { text-align: center; min-height: 1.4em; font-size: .8em; }
   #tiles.staff .ok span { color: #256b29; } #tiles.staff .early span, #tiles.staff .late span { color: #8f5500; } #tiles.staff .wrong span, #tiles.staff .miss span { color: #a93226; }
+  #tiles.staff .nm { position: relative; } #tiles.staff .nm i { position: absolute; right: 0; font-style: normal; font-size: .85em; }
+  #tiles.staff .rounds b { background: none; } #tiles.staff .rounds { display: flex; justify-content: center; gap: .45em; font-size: .95em; } .rounds b { font-weight: 600; color: #b5b5b5; }
+  .rounds .ok { color: #256b29; } .rounds .early, .rounds .late { color: #8f5500; } .rounds .wrong, .rounds .miss { color: #a93226; }
+  #report .round th { padding-top: 12px; text-align: left; color: #595959; font-weight: 500; }
   #play-line { position: absolute; top: 0; left: -1.5px; width: 3px; height: 62px; border-radius: 2px; background: #C9A84C; pointer-events: none; will-change: transform; }
   .staffed #track { display: none; }
   .count-in { display: inline-flex; gap: .7em; font-size: 1.5em; line-height: 1; vertical-align: top; }
@@ -654,7 +658,9 @@ function listen() {
 // ═══ Chord changes in rhythm ═══
 // One strum per chord, on its first beat. Each chord is judged by two separate things:
 //   timing: the strum closest to the beat;  chord: what rings in the half second after it.
-const BARS = 8, ON_TIME_MS = 130, RING = 0.85;
+// BARS: how many are played. ROW: how many are written. In a lesson the row has a repeat sign, as on the printed page
+let BARS = 8, ROW = 8, TIMES = 1;
+const ON_TIME_MS = 130, RING = 0.85;
 const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['A', 'D'], ['Am', 'Dm'], ['Am', 'E'], ['G', 'D'],
   ['C', 'Am', 'Em', 'G'], ['G', 'D', 'Em', 'C'], ['A', 'D', 'A', 'E'], ['Am', 'Dm', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']].filter(q => q.every(k => SET.includes(k)));
 const askedSeq = (URLP.get('seq') || '').split(',').filter(k => TAUGHT.includes(k));
@@ -829,7 +835,7 @@ function showBeat(b) {
   if (b < 0) { if (b >= -4) $('msg').innerHTML = `<span class="count-in" dir="ltr">${[1, 2, 3, 4].map(n => `<b class="${n === b + 5 ? 'on' : ''}">${n}</b>`).join('')}</span>`; return; }
   const len = barLen();
   if (b >= BARS * len) return;
-  if (b === 0) say('');
+  if (b % (ROW * len) === 0) say(TIMES > 1 ? `פעם ${b / (ROW * len) + 1} מתוך ${TIMES}` : '');
   if (b % len === 0) { drawRhythm(b / len, b / len); run.gold = null; }
 }
 // One written bar. A strum is a slash note: open with no stem = 4 beats, open = 2, full = 1, with a beam = half.
@@ -841,7 +847,8 @@ function barSvg(i) {
   let o = '';
   for (let k = 0; k < 5; k++) o += `<line x1="0" x2="100%" y1="${14 + k * 8}" y2="${14 + k * 8}" stroke="#a9a9a9" stroke-width="1"/>`;
   if (i === 0) o += ln(0, 14, 0, 46, 1.5);
-  o += i === BARS - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 46, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 46, 3)}</g>` : ln('100%', 14, '100%', 46, 1.5);
+  if (i === ROW - 1 && TIMES > 1) o += '<g transform="translate(-7.6 0)"><circle cx="100%" cy="26" r="1.7" fill="#111"/><circle cx="100%" cy="34" r="1.7" fill="#111"/></g>';
+  o += i === ROW - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 46, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 46, 3)}</g>` : ln('100%', 14, '100%', 46, 1.5);
   keys.forEach((s, j) => {
     const d = (j + 1 < keys.length ? keys[j + 1] : n * 2) - s, open = d >= 4, pair = s % 2 ? keys.includes(s - 1) : keys.includes(s + 1);
     o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><path d="M-5 37 L1 23 L5 23 L-1 37 Z" fill="${open ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>`
@@ -854,7 +861,7 @@ function barSvg(i) {
 }
 function movePlayLine(q) {
   const l = $('play-line'); if (!l) return;
-  const n = barLen(), at = q + BAR_IN, bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar))], sv = el.querySelector('svg');
+  const n = barLen(), at = q + BAR_IN, bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
   l.style.transform = `translate(${(el.offsetLeft + (at / n - bar) * el.clientWidth).toFixed(2)}px, ${el.offsetTop + sv.previousElementSibling.offsetHeight}px)`;
   l.style.visibility = bar < 0 || bar >= BARS ? 'hidden' : '';        // the count-in is numbers only
 }
@@ -865,7 +872,9 @@ function drawTiles(curBar) {
 const staff = !(mode === 'pick'), note = i => tiles[i] || T[marks[i]] || '';
   document.body.classList.toggle('staffed', staff); $('tiles').classList.toggle('staff', staff); $('tiles').classList.toggle('dense', staff && laneSpec().step < 1);
   const line = $('play-line');
-  if (staff) $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}"><div class="nm">${seqAt(i)}</div>${barSvg(i)}<span>${note(i)}</span></div>`).join('');
+  // with a repeat sign: under each written bar, one mark for every time it was played
+  const SIGN = { ok: '✓', early: '~', late: '~', wrong: '✗', miss: '–' }, rounds = i => Array.from({ length: TIMES }, (_, t) => marks[t * ROW + i]).map(m => `<b class="${m || ''}">${SIGN[m] || '·'}</b>`).join('');
+  if (staff) $('tiles').innerHTML = Array.from({ length: ROW }, (_, i) => `<div class="${TIMES > 1 ? '' : marks[i] || ''}${run && curBar < BARS && i === curBar % ROW ? ' cur' : ''}"><div class="nm">${seqAt(i)}${TIMES > 1 && i === ROW - 1 ? `<i>${TIMES}x</i>` : ''}</div>${barSvg(i)}<span${TIMES > 1 ? ' class="rounds"' : ''}>${TIMES > 1 ? (run || marks.length ? rounds(i) : '') : note(i)}</span></div>`).join('');
   else $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
   if (run && staff) { const l = line || document.createElement('i'); l.id = 'play-line'; if (!line) l.style.visibility = 'hidden'; $('tiles').append(l); }
 }
@@ -903,7 +912,7 @@ const howTo = () => LESSON.length && mode === 'strum' ? pat().how : mode === 'pi
 const eighths = () => isGroove() && Object.keys(pat().s).some(x => x % 2);
 const onlyTiming = () => mode === 'pick' && eighths() && bpm > 100;      // which string it was is no longer clear
 const fastNote = () => onlyTiming() ? ' במהירות כזאת סול בודק רק את הקצב, לא איזה מיתר.' : eighths() && bpm > 130 ? ' במהירות כזאת סול עלול לפספס חלק מהפריטות.' : '';
-function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + ' לפני כן יש ספירה של 4.' + fastNote()); }
+function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + (TIMES > 1 ? ` חוזרים על השורה ${TIMES} פעמים.` : '') + ' לפני כן יש ספירה של 4.' + fastNote()); }
 
 // ═══ Picking: bass, 3, 2, 1 ═══
 // No beat yet: waits for each string in turn, while the earlier ones ring.
@@ -976,7 +985,7 @@ const EX = {
   4: { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, how: 'פריטה למטה בכל פעימה.' }
 };
 const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').filter(n => EX[n]) : [];
-if (LESSON.length) { PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
+if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 4)); ROW = Math.ceil(4 / askedSeq.length) * askedSeq.length; BARS = ROW * TIMES; PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
 const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
@@ -1147,11 +1156,11 @@ function finishGroove() {
   if (R.byEar) tips.push('לא שמעתי את הקליקים (אולי יש אוזניות?), אז בדקתי אם אתה יציב, ולא אם אתה בדיוק על הקליק.');
   else if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
   if (!R.byEar && med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
-  if (LESSON.length) { if (ok >= n * 0.8 && badBar.length < 2 && chosen.strum + 1 === LESSON.length) tips.push(bpm < 90 ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
+  if (LESSON.length) { if (ok >= n * 0.8 && badBar.length <= BARS / 8 && chosen.strum + 1 === LESSON.length) tips.push(bpm < 90 ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
   else if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
   const good = mode === 'pick' ? n - count('miss') - count('wrong') : ok;
   say(mode === 'pick' ? `${good} מתוך ${n} מיתרים נכונים` : `${good} מתוך ${n} פריטות בזמן`, good >= n * 0.75 ? 'ok' : '', tips.join(' '));
-  offerNext(badBar.length < 2 ? ok / n : 0);
+  offerNext(badBar.length <= BARS / 8 ? ok / n : 0);
 }
 
 // Every note of the run: what was asked, and what was heard
@@ -1163,9 +1172,9 @@ function drawReport(R) {
   const keys = Object.keys(pat().s).map(Number), ms = o => Math.abs(Math.round(o.d / 10) * 10);
   const cell = o => `<td class="${o.mark}">${o.mark === 'ok' ? (o.heard === 'unclear' ? '✓<br>לא ברור' : '✓') : o.mark === 'miss' ? 'לא נשמע' : o.mark === 'wrong' ? heardName(seqAt(o.bar), o.midi) : `${o.mark === 'early' ? 'מוקדם' : 'מאוחר'}<br>${ms(o)}`}</td>`;
   const head = keys.map(s => { const w = pat().s[s]; return `<th>${w === 'b' ? 'בס' : w === 'D' ? '↓' : w === 'U' ? '↑' : w}</th>`; }).join('');
-  const rows = Array.from({ length: BARS }, (_, b) => `<tr><th class="${R.chords[b] === 'wrong' ? 'wrong' : ''}">${seqAt(b)}${R.chords[b] === 'wrong' ? ' ✗' : ''}</th>${R.slots.filter(o => o.bar === b).map(cell).join('')}</tr>`).join('');
+  const rows = Array.from({ length: BARS }, (_, b) => `${TIMES > 1 && b % ROW === 0 ? `<tr class="round"><th colspan="${keys.length + 1}" dir="rtl">פעם ${b / ROW + 1}</th></tr>` : ''}<tr><th class="${R.chords[b] === 'wrong' ? 'wrong' : ''}">${seqAt(b)}${R.chords[b] === 'wrong' ? ' ✗' : ''}</th>${R.slots.filter(o => o.bar === b).map(cell).join('')}</tr>`).join('');
   $('report').innerHTML = `<h3>מה קרה בכל ${mode === 'pick' ? 'מיתר' : 'פריטה'}</h3><div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div>
-    <p>המספרים הם אלפיות שנייה לפני הקליק או אחריו.${mode === 'pick' ? ' "לא ברור": נשמעה פריטה בזמן, אבל לא בטוח באיזה מיתר.' : ''}</p>` +
+    <p>${TIMES > 1 ? 'מתחת לתיבות: ✓ נכון, ~ לא בדיוק בזמן, ✗ האקורד לא נשמע נכון, – לא נשמע. ' : ''}המספרים הם אלפיות שנייה לפני הקליק או אחריו.${mode === 'pick' ? ' "לא ברור": נשמעה פריטה בזמן, אבל לא בטוח באיזה מיתר.' : ''}</p>` +
     (R.rec && R.rec.n ? '<button class="chip" id="save">💾 שמור את ההקלטה לבדיקה</button>' : '');
   if (LESSON.length) { const d = document.createElement('details'); d.innerHTML = '<summary>פירוט: מה קרה בכל פריטה</summary>'; $('report').querySelector('h3').remove(); d.append(...$('report').childNodes); $('report').append(d); }
   $('report').style.display = 'block';
