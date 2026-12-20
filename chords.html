@@ -86,6 +86,36 @@
   #lane b { display: block; font-size: 1.5em; line-height: 1.2; } #lane span { font-size: .8em; color: #4F5B6B; }
   #lane .rest { border-style: dashed; } #lane .rest b { color: #9AA5B4; }
   .running.groove #hear { display: none; }
+  #tabs { display: none; }
+  #next-ex { border: none; border-radius: 30px; font-weight: 700; padding: 13px 32px; margin: 0 6px 14px; } .running #next-ex { display: none !important; }
+  /* ═══ In a lesson (?ex=...): the exercises only, in the minimal look of the main trainer ═══ */
+  .lesson { font-weight: 300; color: #111; }
+  .lesson #tabs { display: flex; gap: 4px 14px; margin-bottom: 14px; }
+  .lesson #modes, .lesson #seqs, .lesson #patterns, .lesson #chords { display: none !important; }
+  .lesson .chip { background: none; border: none; border-bottom: 1.5px solid transparent; border-radius: 0; color: #767676; font-weight: 300; }
+  .lesson .chip:hover { color: #111; border-bottom-color: #ccc; }
+  .lesson .chip.active { background: none; color: #111; font-weight: 500; border-bottom-color: #111; }
+  .lesson #tabs .chip { font-size: 1.12em; }
+  .lesson.running #tabs { display: none; }
+  @media (max-width: 480px) { .lesson #tabs { flex-wrap: nowrap; gap: 0; } .lesson #tabs .chip { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 1em; white-space: nowrap; } }
+  .lesson #name, .lesson #board h2 { color: #111; font-weight: 400; }
+  .lesson #full, .lesson #hint, .lesson #board small, .lesson #score, .lesson #bpm-now, .lesson #lane span, .lesson #report p { color: #767676; }
+  .lesson #msg { color: #111; font-weight: 500; } .lesson #msg.ok { color: #2e7d32; } .lesson #msg.bad { color: #b3261e; }
+  .lesson .card, .lesson #board > div, .lesson #board .now { background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; }
+  .lesson #board .now { border-color: #111; }
+  .lesson .card.ok { border-color: #2e7d32; } .lesson .card.bad { border-color: #b3261e; }
+  .lesson #lane div, .lesson #tiles div { border: 1px solid #e5e5e5; border-radius: 6px; color: #111; }
+  .lesson #lane .rest { border-style: solid; border-color: #f0f0f0; }
+  .lesson #tiles div { font-weight: 500; } .lesson #tiles .ok { color: #256b29; } .lesson #tiles .early, .lesson #tiles .late { color: #8f5500; } .lesson #tiles .wrong, .lesson #tiles .miss { color: #a93226; }
+  .lesson #tiles .cur { border-color: #111; box-shadow: 0 0 0 1px #111; }
+  .lesson #go, .lesson #mic, .lesson #next-ex { background: #111; color: #fff; border: 1px solid #111; border-radius: 8px; font-weight: 500; }
+  .lesson #go.stop, .lesson #mic.on, .lesson #go.again { background: #fff; color: #111; }
+  .lesson .foot a, .lesson #report h3, .lesson #report summary, .lesson #report th { color: #111; }
+  .lesson #report summary { cursor: pointer; min-height: 44px; line-height: 44px; }
+  .lesson .track { background: #ededed; } .lesson #vol { background: #111; }
+  .lesson svg [stroke="#2C3E5D"] { stroke: #111; } .lesson svg circle[fill="#2C3E5D"] { fill: #111; } .lesson svg [fill="#4F5B6B"] { fill: #767676; } .lesson svg [stroke="#4F5B6B"] { stroke: #767676; }
+  .lesson.groove #hear { display: block; margin: -6px auto 10px; } .lesson.running #hear { display: none; }
+  #bpm-now { display: none; align-self: center; direction: ltr; } .lesson #bpm-now { display: inline; }
   #debug { display: none; margin-top: 16px; direction: ltr; }
   #debug .bars { display: flex; gap: 4px; align-items: flex-end; height: 90px; justify-content: center; }
   #debug .bars div { width: 24px; background: #9AA5B4; } #debug .bars div.in { background: #3d8c40; }
@@ -103,6 +133,7 @@
     <button class="chip" data-mode="strum">מקצבי מפרט</button>
     <button class="chip" data-mode="pick">פריטה</button>
   </div>
+  <div class="row" id="tabs"></div>
   <div class="row" id="pickhow"><button class="chip" data-metro="0">בלי מטרונום</button><button class="chip" data-metro="1">עם מטרונום</button></div>
   <div class="row" id="chords"></div>
   <div id="help" role="alert"></div>
@@ -116,7 +147,7 @@
   <section id="rhythm">
     <div class="row" id="seqs"><label for="seq">סדרת אקורדים:</label><select id="seq"></select></div>
     <div class="row" id="speeds">
-      <button class="chip" data-bpm="50">איטי</button><button class="chip" data-bpm="70">בינוני</button><button class="chip" data-bpm="90">מהיר</button>
+      <button class="chip" data-bpm="50">איטי</button><button class="chip" data-bpm="70">בינוני</button><button class="chip" data-bpm="90">מהיר</button><span id="bpm-now"></span>
     </div>
     <div class="row" id="patterns"></div>
     <div class="row" id="lens">
@@ -135,6 +166,7 @@
   <div class="track"><div id="vol"></div></div>
   <button id="mic">🎤 התחל: סול יקשיב לך</button>
   <button id="go" style="display:none">▶ התחל</button>
+  <button id="next-ex" style="display:none"></button>
   <div id="score"></div>
   <div class="foot"><a href="index.html?tuner=1" target="_blank" rel="noopener">טיונר: כדאי לכוון לפני שמתחילים</a></div>
   <div id="debug"><div class="bars"></div><div class="lbl"></div><p id="dbg-txt"></p></div>
@@ -497,7 +529,8 @@ function judged(h, off, spec) {
   if (r.ok) {
     good++; drawDiagram(); say('מצוין! ' + cur + ' נקי', 'ok', tune);
     if (mode === 'mix' && mixSet.size > 1) nextTimer = setTimeout(() => {
-      const rest = [...mixSet].filter(k => k !== cur); setChord(rest[Math.floor(Math.random() * rest.length)]);
+      const rest = [...mixSet].filter(k => k !== cur);
+      if (LESSON.length) { seqStep = (seqStep + 1) % seq.length; setChord(seq[seqStep]); } else setChord(rest[Math.floor(Math.random() * rest.length)]);
     }, 1300);
   } else {
     const e = explain(r, h); drawDiagram(e.strings); say(e.msg, 'bad', e.hint + tune);
@@ -590,7 +623,7 @@ const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['
 const askedSeq = (URLP.get('seq') || '').split(',').filter(k => TAUGHT.includes(k));
 if (askedSeq.length > 1) { const same = SEQS.findIndex(q => q.join() === askedSeq.join()); if (same >= 0) SEQS.splice(same, 1); SEQS.unshift(askedSeq); }
 let seq = SEQS[0], bpm = [50, 70, 90].includes(+URLP.get('bpm')) ? +URLP.get('bpm') : 50, len = URLP.get('beats') === '2' ? 2 : 4;
-let run = null, starting = false, marks = [];
+let run = null, seqStep = 0, starting = false, marks = [];
 const seqAt = i => seq[i % seq.length];
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -740,7 +773,7 @@ function chipGroup(id, attr, get, set) {
   document.querySelectorAll(`#${id} .chip`).forEach(b => b.onclick = () => { stopRun(); stopDemo(); marks = []; set(b.dataset[attr]); paint(); openRhythm(); });
   paint();
 }
-const howTo = () => mode === 'pick' ? 'מיתר אחד בכל פעם, לפי הסימון. האקורד מתחלף בכל תיבה.' : mode === 'strum' ? 'יד ימין ממשיכה לנוע כל הזמן. האקורד מתחלף בכל תיבה.' : 'פריטה אחת בכל אקורד, על הפעימה הראשונה.';
+const howTo = () => LESSON.length && mode === 'strum' ? pat().how : mode === 'pick' ? 'מיתר אחד בכל פעם, לפי הסימון. האקורד מתחלף בכל תיבה.' : mode === 'strum' ? 'יד ימין ממשיכה לנוע כל הזמן. האקורד מתחלף בכל תיבה.' : 'פריטה אחת בכל אקורד, על הפעימה הראשונה.';
 function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + ' לפני כן יש ספירה של 4.'); }
 
 // ═══ Picking: bass, 3, 2, 1 ═══
@@ -807,6 +840,14 @@ const PATTERNS = {
     { label: 'בס 3 2 1, פעמיים', s: { 0: 'b', 1: 3, 2: 2, 3: 1, 4: 'b', 5: 3, 6: 2, 7: 1 } }
   ]
 };
+// In a lesson: ?seq=Am,E&ex=1,2,4 = one exercise per number, which is how many down strums there are in a bar
+const EX = {
+  1: { s: { 0: 'D' }, how: 'פריטה אחת למטה בכל תיבה, ולתת לאקורד לצלצל עד הסוף.' },
+  2: { s: { 0: 'D', 4: 'D' }, how: 'שתי פריטות למטה בכל תיבה: על 1 ועל 3.' },
+  4: { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, how: 'פריטה למטה בכל פעימה.' }
+};
+const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').filter(n => EX[n]) : [];
+if (LESSON.length) { PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
 const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
@@ -957,7 +998,7 @@ function finishGroove() {
   if (count('miss') === n) { say('לא שמעתי את הגיטרה', 'bad', 'התקרב למיקרופון, ונסה קודם "אקורד אחד" כדי לבדוק שהוא שומע אותך.'); return; }
   // what went wrong most: a place in the bar (strumming) or a string (picking)
   const fails = {};
-  S.forEach(o => { if (o.mark === 'miss' || o.mark === 'wrong') { const key = mode === 'pick' ? (o.w === 'b' ? 'הבס' : 'מיתר ' + o.w) : `ה${o.w === 'D' ? 'למטה' : 'למעלה'} ${o.s % 2 ? 'אחרי' : 'על'} פעימה ${(o.s >> 1) + 1}`; fails[key] = (fails[key] || 0) + 1; } });
+  S.forEach(o => { if (o.mark === 'miss' || o.mark === 'wrong') { const key = mode === 'pick' ? (o.w === 'b' ? 'הבס' : 'מיתר ' + o.w) : `הפריטה ${o.s % 2 ? 'שאחרי' : 'שעל'} פעימה ${(o.s >> 1) + 1}`; fails[key] = (fails[key] || 0) + 1; } });
   const worst = Object.entries(fails).sort((a, b) => b[1] - a[1])[0];
   const badBar = R.chords.map((c, i) => c === 'wrong' && i ? `${seqAt(i - 1)} ל-${seqAt(i)}` : null).filter(Boolean);
   if (mode === 'strum') { const c = R.chords.filter(x => x === 'ok').length; tips.push(c === BARS ? 'כל האקורדים נשמעו נכון.' : `${c} מתוך ${BARS} אקורדים נשמעו נכון.`); }
@@ -968,9 +1009,11 @@ function finishGroove() {
   const ds = S.filter(o => o.d !== null && o.d !== undefined).map(o => o.d).sort((a, b) => a - b), med = ds[ds.length >> 1];
   if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
   if (med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
-  if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
+  if (LESSON.length) { if (ok >= n * 0.8 && badBar.length < 2 && chosen.strum + 1 === LESSON.length) tips.push(bpm < 90 ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
+  else if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
   const good = mode === 'pick' ? n - count('miss') - count('wrong') : ok;
   say(mode === 'pick' ? `${good} מתוך ${n} מיתרים נכונים` : `${good} מתוך ${n} פריטות בזמן`, good >= n * 0.75 ? 'ok' : '', tips.join(' '));
+  offerNext(badBar.length < 2 ? ok / n : 0);
 }
 
 // Every note of the run: what was asked, and what was heard
@@ -986,6 +1029,7 @@ function drawReport(R) {
   $('report').innerHTML = `<h3>מה קרה בכל ${mode === 'pick' ? 'מיתר' : 'פריטה'}</h3><div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div>
     <p>המספרים הם אלפיות שנייה לפני הקליק או אחריו.${mode === 'pick' ? ' "לא ברור": נשמעה פריטה בזמן, אבל לא בטוח באיזה מיתר.' : ''}</p>` +
     (R.rec && R.rec.n ? '<button class="chip" id="save">💾 שמור את ההקלטה לבדיקה</button>' : '');
+  if (LESSON.length) { const d = document.createElement('details'); d.innerHTML = '<summary>פירוט: מה קרה בכל פריטה</summary>'; $('report').querySelector('h3').remove(); d.append(...$('report').childNodes); $('report').append(d); }
   $('report').style.display = 'block';
   if ($('save')) $('save').onclick = () => saveTake(R);
 }
@@ -1011,9 +1055,28 @@ function saveTake(R) {
   a.download = `chords-${mode}-${bpm}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
+// The lesson's tabs: the chords without a beat, and then the exercises
+function paintTabs() {
+  const on = mode === 'mix' ? -1 : chosen.strum;
+  $('tabs').innerHTML = [-1, ...LESSON.keys()].map(i => `<button class="chip${i === on ? ' active' : ''}" data-i="${i}">${i < 0 ? 'חימום' : 'תרגיל ' + (i + 1)}</button>`).join('');
+  $('tabs').querySelectorAll('.chip').forEach(b => b.onclick = () => openExercise(+b.dataset.i));
+  $('bpm-now').textContent = '♩ = ' + bpm; $('next-ex').style.display = 'none'; $('go').classList.remove('again');
+}
+function openExercise(i) {
+  if (listening) stopMic();
+  if (i >= 0) chosen.strum = i;
+  setMode(i < 0 ? 'mix' : 'strum');
+  if (i < 0) { seqStep = 0; mixSet.clear(); seq.forEach(k => mixSet.add(k)); setChord(seq[0]); paintTabs(); say('', '', 'פרוט כל אקורד פעם אחת, בלי קצב. כשהוא נשמע נקי, עוברים לבא.'); }
+}
+function offerNext(share) {
+  const i = chosen.strum + 1;
+  if (!LESSON.length || share < 0.8 || i >= LESSON.length) return;
+  $('next-ex').textContent = `לתרגיל ${i + 1} ←`; $('next-ex').style.display = ''; $('next-ex').onclick = () => openExercise(i); $('go').classList.add('again');
+}
+
 // Two bars of the pattern, so the student hears it first
 let demo = null;
-function stopDemo() { if (demo) { demo.close(); demo = null; $('hear').textContent = '🔊 השמע את המקצב'; } }
+function stopDemo() { if (demo) { demo.close(); demo = null; $('hear').textContent = LESSON.length ? '🔊 השמע את התרגיל' : '🔊 השמע את המקצב'; } }
 function playGroove() {
   if (demo) { stopDemo(); return; }
   const ctx = demo = new (window.AudioContext || window.webkitAudioContext)(), e = 30 / bpm, t0 = ctx.currentTime + 0.3, ring = [];
@@ -1038,6 +1101,7 @@ function playGroove() {
 }
 
 function openGroove() {
+  if (LESSON.length) { paintTabs(); return; }
   $('patterns').innerHTML = PATTERNS[mode].map((p, i) => `<button class="chip${i === chosen[mode] ? ' active' : ''}" data-i="${i}"><bdi${mode === 'strum' ? ' dir="ltr"' : ''}>${p.label}</bdi></button>`).join('');
   $('patterns').querySelectorAll('.chip').forEach(b => b.onclick = () => { stopRun(); stopDemo(); marks = []; chosen[mode] = +b.dataset.i; openRhythm(); });
 }
@@ -1081,7 +1145,7 @@ function setMode(m) {
   document.body.classList.toggle('pick', m === 'pick');
   $('go').style.display = isRun() ? '' : 'none';
   // in rhythm the message and the button sit above the diagrams, so a phone shows them without scrolling
-  if (isRun()) { $('board').before($('live'), $('go')); openRhythm(); } else $('rhythm').after($('live'));
+  if (isRun()) { $('board').before($('live'), $('go'), $('next-ex'), ...(LESSON.length ? [$('hear')] : [])); openRhythm(); } else $('rhythm').after($('live'));
   if (m === 'pick' && !metro) startPattern();
 }
 document.querySelectorAll('#modes .chip').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -1098,7 +1162,8 @@ $('play').onclick = playChord;
 $('hear').onclick = playGroove;
 document.querySelectorAll('#pickhow .chip').forEach(b => b.onclick = () => { const on = b.dataset.metro === '1'; stopRun(); metro = on; setMode('pick'); });
 const first = URLP.get('mode');
-setMode(first === 'pick' || (SEQS.length && (first === 'rhythm' || first === 'strum')) ? first : 'one');
+if (LESSON.length) { $('hear').textContent = '🔊 השמע את התרגיל'; openExercise(0); }
+else setMode(first === 'pick' || (SEQS.length && (first === 'rhythm' || first === 'strum')) ? first : 'one');
 </script>
 </body>
 </html>
