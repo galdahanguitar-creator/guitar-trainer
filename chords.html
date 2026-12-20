@@ -660,6 +660,8 @@ function listen() {
 //   timing: the strum closest to the beat;  chord: what rings in the half second after it.
 // BARS: how many are played. ROW: how many are written. In a lesson the row has a repeat sign, as on the printed page
 let BARS = 8, ROW = 8, TIMES = 1;
+// ?meter=6: a lesson in 6/8. The bar has 6 beats, the metronome clicks eighth notes, and the count-in is one bar of 6
+const METER = URLP.get('meter') === '6' && URLP.get('ex') ? 6 : 4, SPEEDS = METER === 6 ? [70, 90, 110] : [50, 70, 90];
 const ON_TIME_MS = 130, RING = 0.85;
 const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['A', 'D'], ['Am', 'Dm'], ['Am', 'E'], ['G', 'D'],
   ['C', 'Am', 'Em', 'G'], ['G', 'D', 'Em', 'C'], ['A', 'D', 'A', 'E'], ['Am', 'Dm', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']].filter(q => q.every(k => SET.includes(k)));
@@ -667,7 +669,7 @@ const askedSeq = (URLP.get('seq') || '').split(',').filter(k => TAUGHT.includes(
 if (askedSeq.length > 1) { const same = SEQS.findIndex(q => q.join() === askedSeq.join()); if (same >= 0) SEQS.splice(same, 1); SEQS.unshift(askedSeq); }
 // A typed tempo: a whole number between 40 and 220 (anything that is not a number leaves the tempo as it was)
 function cleanBpm(v, was) { const n = Math.round(parseFloat(v)); return n ? Math.max(40, Math.min(220, n)) : was; }
-let seq = SEQS[0], bpm = URLP.get('bpm') ? cleanBpm(URLP.get('bpm'), 50) : 50, len = URLP.get('beats') === '2' ? 2 : 4;
+let seq = SEQS[0], bpm = URLP.get('bpm') ? cleanBpm(URLP.get('bpm'), SPEEDS[0]) : SPEEDS[0], len = URLP.get('beats') === '2' ? 2 : 4;
 let run = null, seqStep = 0, starting = false, marks = [];
 const seqAt = i => seq[i % seq.length];
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -686,10 +688,10 @@ async function startRun() {
   if (!listening) await startMic();
   starting = false;
   if (!listening || !isRun()) return;
-  const ctx = new (window.AudioContext || window.webkitAudioContext)(), beat = 60 / bpm, per = barLen(), tick = isGroove() ? grooveTick : rhythmTick;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), beat = 60 / bpm, per = barLen(), tick = isGroove() ? grooveTick : rhythmTick, lead = countIn();
   await ctx.resume();
-  const a0 = ctx.currentTime + 0.5 + 4 * beat;                 // beat 0, after a count-in of 4
-  for (let b = -4; b < BARS * per; b++) tick(ctx, a0 + b * beat, b < 0 ? b === -4 : b % per === 0);
+  const a0 = ctx.currentTime + 0.5 + lead * beat;              // beat 0, after the count-in
+  for (let b = -lead; b < BARS * per; b++) tick(ctx, a0 + b * beat, b < 0 ? b === -lead : b % per === 0, METER === 6 && (b + 6) % 3 === 0);
   const t0 = performance.now() + (a0 - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
   marks = [];
   run = { ctx, t0, beat: beat * 1000, bar: beat * per * 1000, tile: [], ear: new ClickEar(), strums: [], i: 0, cand: null, lag: parseFloat(store.get('solMicLag')) || 0, lagDone: false, offs: [], shown: null, log: [] };
@@ -753,7 +755,7 @@ function measureRunLag(now) {
   if (R.sure || done < -1 || done === R.tried) return;
   R.tried = done;
   if (!R.lagDone && R.finder && mode !== 'pick') R.finder.learned();
-  let l = R.ear.lag(Array.from({ length: Math.min(done, BARS * barLen() - 1) + 5 }, (_, i) => R.t0 + (i - 4) * R.beat), R.beat);
+  let l = R.ear.lag(Array.from({ length: Math.min(done, BARS * barLen() - 1) + 1 + countIn() }, (_, i) => R.t0 + (i - countIn()) * R.beat), R.beat);
   if (l !== null) {
     if (R.beat < 500 && R.lag && Math.abs(R.lag - l - R.beat) < Math.abs(R.lag - l)) l += R.beat;   // fast clicks: one whole beat later
     R.lag = l; R.sure = true; R.late = done >= 0; if (R.beat >= 500) store.set('solMicLag', String(Math.round(l)));
@@ -832,7 +834,7 @@ function setMark(m, d, r) {
 }
 
 function showBeat(b) {
-  if (b < 0) { if (b >= -4) $('msg').innerHTML = `<span class="count-in" dir="ltr">${[1, 2, 3, 4].map(n => `<b class="${n === b + 5 ? 'on' : ''}">${n}</b>`).join('')}</span>`; return; }
+  if (b < 0) { if (b >= -countIn()) $('msg').innerHTML = `<span class="count-in" dir="ltr">${Array.from({ length: countIn() }, (_, i) => i + 1).map(n => `<b class="${n === b + 1 + countIn() ? 'on' : ''}">${n}</b>`).join('')}</span>`; return; }
   const len = barLen();
   if (b >= BARS * len) return;
   if (b % (ROW * len) === 0) say(TIMES > 1 ? `פעם ${b / (ROW * len) + 1} מתוך ${TIMES}` : '');
@@ -840,9 +842,10 @@ function showBeat(b) {
 }
 // One written bar. A strum is a slash note: open with no stem = 4 beats, open = 2, full = 1, with a beam = half.
 // Notes sit a quarter of a beat after the bar line, and the line crosses each exactly on its click.
-const BAR_IN = 0.25;
+// In 6/8 a dot is added: open with a stem and a dot = the whole bar, full with a dot = half of it.
+const barIn = () => METER === 6 ? 0.4 : 0.25;
 function barSvg(i) {
-  const p = laneSpec().p, n = barLen(), keys = Object.keys(p).map(Number), X = s => ((s / 2 + BAR_IN) / n * 100).toFixed(2) + '%';
+  const p = laneSpec().p, n = barLen(), keys = Object.keys(p).map(Number), X = s => ((s / 2 + barIn()) / n * 100).toFixed(2) + '%';
   const ln = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="${w}"/>`;
   let o = '';
   for (let k = 0; k < 5; k++) o += `<line x1="0" x2="100%" y1="${14 + k * 8}" y2="${14 + k * 8}" stroke="#a9a9a9" stroke-width="1"/>`;
@@ -850,9 +853,9 @@ function barSvg(i) {
   if (i === ROW - 1 && TIMES > 1) o += '<g transform="translate(-7.6 0)"><circle cx="100%" cy="26" r="1.7" fill="#111"/><circle cx="100%" cy="34" r="1.7" fill="#111"/></g>';
   o += i === ROW - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 46, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 46, 3)}</g>` : ln('100%', 14, '100%', 46, 1.5);
   keys.forEach((s, j) => {
-    const d = (j + 1 < keys.length ? keys[j + 1] : n * 2) - s, open = d >= 4, pair = s % 2 ? keys.includes(s - 1) : keys.includes(s + 1);
+    const d = (j + 1 < keys.length ? keys[j + 1] : n * 2) - s, six = METER === 6 && isGroove(), open = d >= (six ? 8 : 4), pair = s % 2 ? keys.includes(s - 1) : keys.includes(s + 1);
     o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><path d="M-5 37 L1 23 L5 23 L-1 37 Z" fill="${open ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>`
-      + (d < 8 ? ln(4.6, 23, 4.6, 4, 1.5) : '') + (d === 1 && !pair || s % 2 && !pair ? '<path d="M4.6 4 q1 6 7 11" fill="none" stroke="#111" stroke-width="2"/>' : '')
+      + (d < 8 || six ? ln(4.6, 23, 4.6, 4, 1.5) : '') + (six && d % 6 === 0 ? '<circle cx="10" cy="26" r="1.7" fill="#111"/>' : '') + (d === 1 && !pair || s % 2 && !pair ? '<path d="M4.6 4 q1 6 7 11" fill="none" stroke="#111" stroke-width="2"/>' : '')
       + `<text x="0" y="66" font-size="17" text-anchor="middle" fill="#111">${p[s] === 'U' ? '↑' : '↓'}</text></svg>`;
     if (!(s % 2) && keys.includes(s + 1)) o += `<g transform="translate(4.6 0)">${ln(X(s), 5, X(s + 1), 5, 4)}</g>`;
   });
@@ -861,7 +864,7 @@ function barSvg(i) {
 }
 function movePlayLine(q) {
   const l = $('play-line'); if (!l) return;
-  const n = barLen(), at = q + BAR_IN, bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
+  const n = barLen(), at = q + barIn(), bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
   l.style.transform = `translate(${(el.offsetLeft + (at / n - bar) * el.clientWidth).toFixed(2)}px, ${el.offsetTop + sv.previousElementSibling.offsetHeight}px)`;
   l.style.visibility = bar < 0 || bar >= BARS ? 'hidden' : '';        // the count-in is numbers only
 }
@@ -912,7 +915,7 @@ const howTo = () => LESSON.length && mode === 'strum' ? pat().how : mode === 'pi
 const eighths = () => isGroove() && Object.keys(pat().s).some(x => x % 2);
 const onlyTiming = () => mode === 'pick' && eighths() && bpm > 100;      // which string it was is no longer clear
 const fastNote = () => onlyTiming() ? ' במהירות כזאת סול בודק רק את הקצב, לא איזה מיתר.' : eighths() && bpm > 130 ? ' במהירות כזאת סול עלול לפספס חלק מהפריטות.' : '';
-function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + (TIMES > 1 ? ` מנגנים את השורה ${TIMES === 2 ? 'פעמיים' : TIMES + ' פעמים'}.` : '') + ' לפני כן יש ספירה של 4.' + fastNote()); }
+function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + (TIMES > 1 ? ` מנגנים את השורה ${TIMES === 2 ? 'פעמיים' : TIMES + ' פעמים'}.` : '') + ` לפני כן יש ספירה של ${countIn()}.` + fastNote()); }
 
 // ═══ Picking: bass, 3, 2, 1 ═══
 // No beat yet: waits for each string in turn, while the earlier ones ring.
@@ -985,6 +988,11 @@ const EX = {
   2: { s: { 0: 'D', 4: 'D' }, how: 'שתי פריטות למטה בכל תיבה: על 1 ועל 3.' },
   4: { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, how: 'פריטה למטה בכל פעימה.' }
 };
+if (METER === 6) {
+  EX[1].how = 'משקל 6/8: סופרים עד 6 בכל תיבה. ' + EX[1].how;
+  EX[2] = { s: { 0: 'D', 6: 'D' }, how: 'משקל 6/8: סופרים עד 6 בכל תיבה. שתי פריטות למטה: על 1 ועל 4.' };
+  delete EX[4];
+}
 const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').map(x => { const [n, own] = x.split(':'), q = (own || '').split('-').filter(k => TAUGHT.includes(k)); return { n, seq: q.length > 1 ? q : askedSeq }; }).filter(x => EX[x.n]) : [];
 const setRow = q => { seq = q; ROW = Math.ceil(4 / q.length) * q.length; BARS = ROW * TIMES; };
 if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2)); setRow(askedSeq); PATTERNS.strum = LESSON.map((x, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[x.n] })); document.body.classList.add('lesson'); }
@@ -992,14 +1000,14 @@ const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
 const isGroove = () => mode === 'strum' || (mode === 'pick' && metro), isRun = () => mode === 'rhythm' || isGroove();
-const pat = () => PATTERNS[mode][chosen[mode]], barLen = () => isGroove() ? 4 : len;
+const pat = () => PATTERNS[mode][chosen[mode]], barLen = () => isGroove() ? METER : len, countIn = () => isGroove() ? METER : 4;
 const stringIn = (k, w) => w === 'b' ? CHORDS[k].midi.findIndex(m => m !== null) : 6 - w;      // index from string 6
-const COUNT = ['1', 'ו', '2', 'ו', '3', 'ו', '4', 'ו'];
+const COUNT = ['1', 'ו', '2', 'ו', '3', 'ו', '4', 'ו', '5', 'ו', '6', 'ו'];
 
-function grooveTick(ctx, t, accent) {                          // high and short, above what is listened to as guitar
+function grooveTick(ctx, t, accent, half) {                          // high and short, above what is listened to as guitar
   const n = Math.floor(ctx.sampleRate * 0.03), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 5));
-  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = accent ? 1 : 0.6;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = accent ? 1 : half ? 0.8 : 0.6;
   let at = s;
   for (let k = 0; k < 2; k++) { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = accent ? 4500 : 5500; at.connect(hp); at = hp; }
   at.connect(g); g.connect(ctx.destination); s.start(t);
@@ -1008,10 +1016,10 @@ function grooveTick(ctx, t, accent) {                          // high and short
 function setupGroove(R) {
   const e = R.beat / 2, keys = Object.keys(pat().s).map(Number);
   R.slots = []; R.strikes = []; R.finder = new OnsetFinder();
-  const gap = Math.min(...keys.map((s, i) => (i + 1 < keys.length ? keys[i + 1] : 8 + keys[0]) - s)) * e;
+  const gap = Math.min(...keys.map((s, i) => (i + 1 < keys.length ? keys[i + 1] : 2 * METER + keys[0]) - s)) * e;
   R.reach = Math.min(250, gap * 0.5); R.tol = Math.min(ON_TIME_MS, gap * 0.35);
   for (let b = 0; b < BARS; b++) for (const s of keys) {
-    const k = seqAt(b), w = pat().s[s], o = { bar: b, s, w, off: (b * 8 + s) * e, mark: null };
+    const k = seqAt(b), w = pat().s[s], o = { bar: b, s, w, off: (b * 2 * METER + s) * e, mark: null };
     if (mode === 'pick') {
       o.string = 6 - stringIn(k, w);
       o.pluck = new PluckSlot([...new Set(CHORDS[k].midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))], CHORDS[k].midi[6 - o.string], 0, w === 'b');
@@ -1085,14 +1093,14 @@ function tileBars() {
     marks[b] = R.chords[b] === 'wrong' || S.some(o => o.mark === 'wrong') ? 'wrong' : S.every(o => o.mark === 'miss') ? 'miss' : ok === S.length ? 'ok' : 'late';
     R.tile[b] = marks[b] === 'ok' ? '✓' : marks[b] === 'miss' ? 'חסר' : R.chords[b] === 'wrong' ? '✗' : `${ok}/${S.length}`;
   }
-  drawTiles(Math.floor(R.eighth / 8));
+  drawTiles(Math.floor(R.eighth / (2 * METER)));
 }
 // One bar of the pattern. No right/wrong colours here: they come half a second late, and look like a second, wrong beat.
 // The result of each bar is in the tiles below. cells: how many boxes; step: beats per box
 function laneSpec() {
   if (!isGroove()) return { p: { 0: 'D' }, cells: Array.from({ length: len }, (_, i) => i * 2), step: 1 };
   const p = pat().s, half = Object.keys(p).some(x => x % 2);
-  return { p, cells: half ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6], step: half ? 0.5 : 1 };
+  return { p, cells: Array.from({ length: half ? 2 * METER : METER }, (_, i) => half ? i : i * 2), step: half ? 0.5 : 1 };
 }
 function drawLane() {
   const { p, cells } = laneSpec(), b = run ? run.laneBar : 0, k = seqAt(b), tab = mode === 'pick' && isGroove();
@@ -1158,7 +1166,7 @@ function finishGroove() {
   if (R.byEar) tips.push('לא שמעתי את הקליקים (אולי יש אוזניות?), אז בדקתי אם אתה יציב, ולא אם אתה בדיוק על הקליק.');
   else if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
   if (!R.byEar && med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
-  if (LESSON.length) { if (ok >= n * 0.8 && badBar.length <= BARS / 8 && chosen.strum + 1 === LESSON.length) tips.push(bpm < 90 ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
+  if (LESSON.length) { if (ok >= n * 0.8 && badBar.length <= BARS / 8 && chosen.strum + 1 === LESSON.length) tips.push(bpm < SPEEDS[2] ? 'סיימת את כל התרגילים! אפשר לנסות מהר יותר.' : 'סיימת את כל התרגילים!'); }
   else if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
   const good = mode === 'pick' ? n - count('miss') - count('wrong') : ok;
   say(mode === 'pick' ? `${good} מתוך ${n} מיתרים נכונים` : `${good} מתוך ${n} פריטות בזמן`, good >= n * 0.75 ? 'ok' : '', tips.join(' '));
@@ -1241,15 +1249,15 @@ function playGroove() {
   const bars = LESSON.length ? seq.length : 2;
   for (let b = 0; b < bars; b++) {
     const k = seqAt(b), M = CHORDS[k].midi;
-    for (let q = 0; q < 4; q++) grooveTick(ctx, t0 + (b * 8 + q * 2) * e, q === 0);
+    for (let q = 0; q < METER; q++) grooveTick(ctx, t0 + (b * METER + q) * 2 * e, q === 0, METER === 6 && q === 3);
     for (const [s, w] of Object.entries(pat().s)) {
-      const t = t0 + (b * 8 + +s) * e, on = M.map((m, i) => i).filter(i => M[i] !== null);
+      const t = t0 + (b * 2 * METER + +s) * e, on = M.map((m, i) => i).filter(i => M[i] !== null);
       if (w === 'D') on.forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.8));
       else if (w === 'U') on.reverse().slice(0, 4).forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.55));
       else pluck(stringIn(k, w), M[stringIn(k, w)], t, 1.2);
     }
   }
-  setTimeout(() => { if (demo === ctx) stopDemo(); }, (0.3 + bars * 8 * e + 1.2) * 1000);
+  setTimeout(() => { if (demo === ctx) stopDemo(); }, (0.3 + bars * 2 * METER * e + 1.2) * 1000);
 }
 
 function openGroove() {
@@ -1305,6 +1313,8 @@ if (!SEQS.length) { metro = false; $('pickhow').remove(); document.querySelector
 else {
   $('seq').innerHTML = SEQS.map((q, i) => `<option value="${i}">${q.join(' → ')}</option>`).join('');
   $('seq').onchange = e => { stopRun(); stopDemo(); marks = []; seq = SEQS[e.target.value]; openRhythm(); };
+  document.querySelectorAll('#speeds .chip').forEach((b, i) => b.dataset.bpm = SPEEDS[i]);
+  if (METER === 6) document.querySelector('.bpm-box').firstChild.textContent = '♪ = ';
   chipGroup('speeds', 'bpm', () => bpm, v => { bpm = +v; $('bpm-in').value = bpm; });
   const box = $('bpm-in'); box.value = bpm;
   box.onfocus = () => box.select();
