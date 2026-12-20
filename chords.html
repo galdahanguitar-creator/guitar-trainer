@@ -773,6 +773,9 @@ function settleLag(R) {
 }
 const timingMark = (R, d, heard) => d === null ? (heard === 'hit' ? 'ok' : 'miss') : Math.abs(d) <= R.tol ? 'ok' : d < 0 ? 'early' : 'late';
 
+// The last bar is played to its end, even when its chord has already been judged
+const playedOut = (R, now) => now >= (R.seen === null ? R.t0 : R.seen) + BARS * R.bar;
+
 function rhythmFrame(now, g, rms, low) {
   const R = run, t = now - R.t0;
   // strums
@@ -786,7 +789,7 @@ function rhythmFrame(now, g, rms, low) {
   const beatNo = Math.floor((R.seen === null ? t : now - R.seen) / R.beat);   // the screen follows the same clock as the line
   if (beatNo !== R.shown) { R.shown = beatNo; showBeat(beatNo); }
   if (isGroove()) { grooveFrame(now, g, lv); return; }
-  if (R.i >= BARS) { finishRun(); return; }
+  if (R.i >= BARS) { if (playedOut(R, now)) finishRun(); return; }
 
   // the chord being judged
   const at = R.t0 + R.lag + R.i * R.bar, early = Math.min(350, R.beat * 0.5), late = Math.min(900, R.bar * 0.5);
@@ -1033,7 +1036,7 @@ function grooveFrame(now, g, lv) {
     tileBars();
   }
   if (mode === 'strum') grooveChord(now, g, lv);
-  if (R.slots.every(o => o.mark) && R.chords.every(c => c)) finishGroove();
+  if (R.slots.every(o => o.mark) && R.chords.every(c => c) && playedOut(R, now)) finishGroove();
 }
 
 // The chord itself, once per bar, from the half second after the bar's first strum
