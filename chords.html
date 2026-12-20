@@ -978,14 +978,16 @@ const PATTERNS = {
     { label: 'בס 3 2 1, פעמיים', s: { 0: 'b', 1: 3, 2: 2, 3: 1, 4: 'b', 5: 3, 6: 2, 7: 1 } }
   ]
 };
-// In a lesson: ?seq=Am,E&ex=1,2,4 = one exercise per number, which is how many down strums there are in a bar
+// In a lesson: ?seq=Am,E&ex=1,2,4 = one exercise per number, which is how many down strums there are in a bar.
+// An exercise with chords of its own: ex=1,2,1:Am-D-Em-Am
 const EX = {
   1: { s: { 0: 'D' }, how: 'פריטה אחת למטה בכל תיבה, ולתת לאקורד לצלצל עד הסוף.' },
   2: { s: { 0: 'D', 4: 'D' }, how: 'שתי פריטות למטה בכל תיבה: על 1 ועל 3.' },
   4: { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, how: 'פריטה למטה בכל פעימה.' }
 };
-const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').filter(n => EX[n]) : [];
-if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2)); ROW = Math.ceil(4 / askedSeq.length) * askedSeq.length; BARS = ROW * TIMES; PATTERNS.strum = LESSON.map((n, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[n] })); document.body.classList.add('lesson'); }
+const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').map(x => { const [n, own] = x.split(':'), q = (own || '').split('-').filter(k => TAUGHT.includes(k)); return { n, seq: q.length > 1 ? q : askedSeq }; }).filter(x => EX[x.n]) : [];
+const setRow = q => { seq = q; ROW = Math.ceil(4 / q.length) * q.length; BARS = ROW * TIMES; };
+if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2)); setRow(askedSeq); PATTERNS.strum = LESSON.map((x, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[x.n] })); document.body.classList.add('lesson'); }
 const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
@@ -1146,7 +1148,7 @@ function finishGroove() {
   const fails = {};
   S.forEach(o => { if (o.mark === 'miss' || o.mark === 'wrong') { const key = mode === 'pick' ? (o.w === 'b' ? 'הבס' : 'מיתר ' + o.w) : `הפריטה ${o.s % 2 ? 'שאחרי' : 'שעל'} פעימה ${(o.s >> 1) + 1}`; fails[key] = (fails[key] || 0) + 1; } });
   const worst = Object.entries(fails).sort((a, b) => b[1] - a[1])[0];
-  const badBar = R.chords.map((c, i) => c === 'wrong' && i ? `${seqAt(i - 1)} ל-${seqAt(i)}` : null).filter(Boolean);
+  const badBar = R.chords.map((c, i) => c === 'wrong' && i && seqAt(i - 1) !== seqAt(i) ? `${seqAt(i - 1)} ל-${seqAt(i)}` : null).filter(Boolean);
   if (mode === 'strum') { const c = R.chords.filter(x => x === 'ok').length; tips.push(c === BARS ? 'כל האקורדים נשמעו נכון.' : `${c} מתוך ${BARS} אקורדים נשמעו נכון.`); }
   else { const off = count('early') + count('late'); tips.push(off ? `${off === 1 ? 'אחד' : off} מהם לא בדיוק על הקליק.` : 'התזמון מדויק.'); }
   if (badBar.length && badBar.length < 5) tips.push(`שווה לתרגל לאט את המעבר מ-${badBar[0]}.`);
@@ -1212,6 +1214,8 @@ function paintTabs() {
 function openExercise(i) {
   if (listening) stopMic();
   if (i >= 0) chosen.strum = i;
+  if (run) stopRun();
+  marks = []; setRow(i < 0 ? askedSeq : LESSON[i].seq);
   setMode(i < 0 ? 'mix' : 'strum');
   if (i < 0) { seqStep = 0; mixSet.clear(); seq.forEach(k => mixSet.add(k)); setChord(seq[0]); paintTabs(); say('', '', 'פרוט כל אקורד פעם אחת, בלי קצב. כשהוא נשמע נקי, עוברים לבא.'); }
 }
@@ -1234,7 +1238,8 @@ function playGroove() {
     if (ring[i]) ring[i].gain.setTargetAtTime(0, t, 0.008);
     const s = ctx.createBufferSource(), g = ring[i] = ctx.createGain(); g.gain.value = vol; s.buffer = bufs[m]; s.connect(g); g.connect(ctx.destination); s.start(t);
   };
-  for (let b = 0; b < 2; b++) {
+  const bars = LESSON.length ? seq.length : 2;
+  for (let b = 0; b < bars; b++) {
     const k = seqAt(b), M = CHORDS[k].midi;
     for (let q = 0; q < 4; q++) grooveTick(ctx, t0 + (b * 8 + q * 2) * e, q === 0);
     for (const [s, w] of Object.entries(pat().s)) {
@@ -1244,7 +1249,7 @@ function playGroove() {
       else pluck(stringIn(k, w), M[stringIn(k, w)], t, 1.2);
     }
   }
-  setTimeout(() => { if (demo === ctx) stopDemo(); }, (0.3 + 16 * e + 1.2) * 1000);
+  setTimeout(() => { if (demo === ctx) stopDemo(); }, (0.3 + bars * 8 * e + 1.2) * 1000);
 }
 
 function openGroove() {
