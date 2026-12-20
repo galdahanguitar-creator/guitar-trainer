@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מאמן אקורדים · סול</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; background: #fff; color: #1F2124; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #C9A84C; outline-offset: 2px; }
+  #app { max-width: 640px; margin: 0 auto; padding: 20px 16px 32px; text-align: center; }
+  h1 { font-size: 1.7em; font-weight: 900; color: #2C3E5D; }
+  .tagline { color: #4F5B6B; margin-bottom: 18px; }
+  .embed h1, .embed .tagline { display: none; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border: 1.5px solid #DDE3EB; background: #fff; color: #2C3E5D; border-radius: 22px; min-height: 44px; padding: 6px 18px; }
+  .chip:hover { border-color: #2C3E5D; }
+  .chip.active { background: #2C3E5D; border-color: #2C3E5D; color: #fff; }
+  #chords .chip { font-weight: 700; font-size: 1.1em; min-width: 62px; direction: ltr; }
+  .card { background: #F3F5F8; border: 1.5px solid #DDE3EB; border-radius: 14px; padding: 16px; margin-bottom: 12px; transition: border-color .2s, background .2s; }
+  .card.ok { border-color: #3d8c40; background: #eef7ee; }
+  .card.bad { border-color: #c0392b; }
+  #name { font-size: 3.6em; font-weight: 900; color: #2C3E5D; line-height: 1.1; direction: ltr; }
+  #full { color: #4F5B6B; }
+  #diagram { display: block; width: 230px; max-width: 100%; margin: 6px auto 0; direction: ltr; }
+  #msg { font-size: 1.3em; font-weight: 700; color: #2C3E5D; min-height: 1.6em; }
+  #msg.ok { color: #2e7d32; } #msg.bad { color: #c0392b; }
+  #hint { color: #4F5B6B; min-height: 3em; max-width: 460px; margin: 2px auto 8px; line-height: 1.5; }
+  .track { height: 6px; background: #DDE3EB; border-radius: 3px; overflow: hidden; margin: 0 auto 14px; max-width: 360px; direction: ltr; }
+  #vol { height: 100%; width: 100%; background: #3d8c40; transform: scaleX(0); transform-origin: left; }
+  #mic { background: #C9A84C; color: #1E2B42; border: none; border-radius: 30px; font-weight: 800; font-size: 1.08em; padding: 13px 36px; }
+  #mic.on { background: #3d8c40; color: #fff; }
+  #score { color: #4F5B6B; margin-top: 12px; font-size: .95em; }
+  .foot { margin-top: 12px; font-size: .9em; } .foot a { color: #2C3E5D; }
+  #help { display: none; text-align: right; background: #fff6f5; border: 1.5px solid #c0392b; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; line-height: 1.6; }
+  #rhythm { display: none; }
+  .rhythm #rhythm { display: block; }
+  .rhythm #chords, .rhythm #card, .rhythm #mic, .rhythm #score { display: none; }
+  .opt { color: #4F5B6B; font-size: .92em; margin-bottom: 4px; }
+  #seqs { align-items: center; }
+  #seq { font: inherit; font-weight: 700; direction: ltr; color: #2C3E5D; background: #fff; border: 1.5px solid #2C3E5D; border-radius: 12px; min-height: 44px; padding: 4px 12px; max-width: 100%; }
+  #pattern { display: none; position: relative; direction: ltr; max-width: 400px; margin: 14px auto 16px; }
+  .pick #pattern { display: block; }
+  .tab { position: relative; height: 132px; background: repeating-linear-gradient(to bottom, transparent 0 10.25px, #9AA5B4 10.25px 11.75px, transparent 11.75px 22px); border-inline: 2px solid #9AA5B4; }
+  .tab b { position: absolute; transform: translate(-50%, -50%); background: #fff; color: #2C3E5D; border-radius: 50%; width: 24px; height: 22px; line-height: 22px; font-size: 1.15em; }
+  #card .tab b { background: #F3F5F8; } .tab b.ok { color: #256b29; }
+  #pattern .line { position: absolute; top: -5px; bottom: -5px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #C9A84C; opacity: .75; transition: left .18s ease-out; }
+  #board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; direction: ltr; margin-bottom: 10px; }
+  #board > div { background: #F3F5F8; border: 1.5px solid #DDE3EB; border-radius: 14px; padding: 10px 6px; }
+  #board .now { border: 2.5px solid #C9A84C; background: #fff; }
+  #board .next { opacity: .62; }
+  #board h2 { font-size: 2.1em; font-weight: 900; color: #2C3E5D; line-height: 1.15; min-height: 1.15em; }
+  #board svg { display: block; width: 100%; max-width: 190px; margin: 0 auto; }
+  #board small { color: #4F5B6B; }
+  #tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; direction: ltr; margin-bottom: 10px; }
+  #tiles div { border: 1.5px solid #DDE3EB; border-radius: 9px; padding: 5px 0; font-weight: 700; color: #2C3E5D; min-height: 52px; line-height: 1.3; }
+  #tiles span { display: block; font-size: .72em; font-weight: 700; }
+  #tiles .cur { border-color: #C9A84C; box-shadow: 0 0 0 2px #C9A84C; }
+  #tiles .ok { background: #e4f3e5; color: #256b29; } #tiles .early, #tiles .late { background: #fdf0dc; color: #8f5500; }
+  #tiles .wrong, #tiles .miss { background: #fbe6e3; color: #a93226; }
+  #go { background: #C9A84C; color: #1E2B42; border: none; border-radius: 30px; font-weight: 800; font-size: 1.08em; padding: 13px 40px; }
+  #go { margin-bottom: 14px; }
+  .rhythm #hint { min-height: 1.5em; }
+  .running #modes, .running #seqs, .running #speeds, .running #lens, .running .foot { display: none; }
+  #go.stop { background: #2C3E5D; color: #fff; }
+  #pickhow, #patterns, #hear { display: none; }
+  .pick #pickhow, .groove #patterns { display: flex; }
+  .groove #lens, .running #pickhow, .running #patterns, .running #hear { display: none; }
+  #patterns .chip { font-weight: 700; } #patterns bdi { white-space: pre; }
+  .groove #hear { display: inline-block; margin-bottom: 14px; }
+  #track { position: relative; direction: ltr; margin-bottom: 12px; }
+  #lane:not(.tab) { display: grid; gap: 5px; }
+  #head { display: none; position: absolute; top: -5px; bottom: -5px; left: -2.5px; width: 5px; border-radius: 3px; background: #C9A84C; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; will-change: transform; }
+  #report { display: none; margin-bottom: 14px; } .running #report { display: none !important; }
+  #report h3 { font-size: 1.05em; color: #2C3E5D; margin: 4px 0 8px; }
+  #report .scroll { overflow-x: auto; direction: ltr; }
+  #report table { width: 100%; border-collapse: separate; border-spacing: 3px; direction: ltr; font-size: .82em; line-height: 1.25; }
+  #report td { background: #F3F5F8; border-radius: 7px; padding: 5px 2px; min-width: 36px; direction: rtl; color: #4F5B6B; }
+  #report th { color: #2C3E5D; padding: 2px 4px; }
+  #report .ok { background: #e4f3e5; color: #256b29; } #report .early, #report .late { background: #fdf0dc; color: #8f5500; } #report .wrong, #report .miss { background: #fbe6e3; color: #a93226; }
+  #report p { color: #4F5B6B; font-size: .9em; margin: 6px 0 10px; }
+  .running #head { display: block; } #head.count { opacity: .45; }
+  #lane div { border: 1.5px solid #DDE3EB; border-radius: 10px; padding: 4px 0; color: #2C3E5D; }
+  #lane b { display: block; font-size: 1.5em; line-height: 1.2; } #lane span { font-size: .8em; color: #4F5B6B; }
+  #lane .rest { border-style: dashed; } #lane .rest b { color: #9AA5B4; }
+  .running.groove #hear { display: none; }
+  #debug { display: none; margin-top: 16px; direction: ltr; }
+  #debug .bars { display: flex; gap: 4px; align-items: flex-end; height: 90px; justify-content: center; }
+  #debug .bars div { width: 24px; background: #9AA5B4; } #debug .bars div.in { background: #3d8c40; }
+  #debug .lbl { display: flex; gap: 4px; justify-content: center; font-size: .75em; } #debug .lbl span { width: 24px; }
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>מאמן אקורדים</h1>
+  <p class="tagline">פרוט את האקורד, וסול יגיד לך אם הוא נשמע נכון</p>
+  <div class="row" id="modes">
+    <button class="chip active" data-mode="one">אקורד אחד</button>
+    <button class="chip" data-mode="mix">אקורדים מתחלפים</button>
+    <button class="chip" data-mode="rhythm">מעברים בקצב</button>
+    <button class="chip" data-mode="strum">מקצבי מפרט</button>
+    <button class="chip" data-mode="pick">פריטה</button>
+  </div>
+  <div class="row" id="pickhow"><button class="chip" data-metro="0">בלי מטרונום</button><button class="chip" data-metro="1">עם מטרונום</button></div>
+  <div class="row" id="chords"></div>
+  <div id="help" role="alert"></div>
+  <section class="card" id="card">
+    <div id="name"></div>
+    <div id="full"></div>
+    <svg id="diagram" viewBox="0 0 230 236" role="img"></svg>
+    <div id="pattern"></div>
+    <button class="chip" id="play">🔊 השמע את האקורד</button>
+  </section>
+  <section id="rhythm">
+    <div class="row" id="seqs"><label for="seq">סדרת אקורדים:</label><select id="seq"></select></div>
+    <div class="row" id="speeds">
+      <button class="chip" data-bpm="50">איטי</button><button class="chip" data-bpm="70">בינוני</button><button class="chip" data-bpm="90">מהיר</button>
+    </div>
+    <div class="row" id="patterns"></div>
+    <div class="row" id="lens">
+      <button class="chip" data-len="4">4 פעימות לאקורד</button><button class="chip" data-len="2">2 פעימות לאקורד</button>
+    </div>
+    <div id="board">
+      <div class="now"><small>עכשיו</small><h2 id="now-name"></h2><svg id="now-svg" viewBox="0 0 230 236"></svg></div>
+      <div class="next"><small>הבא</small><h2 id="next-name"></h2><svg id="next-svg" viewBox="0 0 230 236"></svg></div>
+    </div>
+    <div id="track" aria-hidden="true"><div id="lane"></div><div id="head"></div></div>
+    <div id="tiles"></div>
+    <div id="report"></div>
+    <button class="chip" id="hear">🔊 השמע את המקצב</button>
+  </section>
+  <div id="live" aria-live="polite"><div id="msg"></div><div id="hint"></div></div>
+  <div class="track"><div id="vol"></div></div>
+  <button id="mic">🎤 התחל: סול יקשיב לך</button>
+  <button id="go" style="display:none">▶ התחל</button>
+  <div id="score"></div>
+  <div class="foot"><a href="index.html?tuner=1" target="_blank" rel="noopener">טיונר: כדאי לכוון לפני שמתחילים</a></div>
+  <div id="debug"><div class="bars"></div><div class="lbl"></div><p id="dbg-txt"></p></div>
+</main>
+<script>
+// ═══ Listening engine: several notes at once ═══
+const ENG_N = 16384, LO = 40, HI = 69, ROW_HI = 93;   // dictionary: E2..A4; observed rows up to A6
+
+function fftMag(x) {                                   // Hann window, radix-2, magnitudes
+  const N = x.length, re = new Float32Array(N), im = new Float32Array(N);
+  for (let i = 0, j = 0; i < N; i++) {
+    re[j] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    let m = N >> 1; while (m >= 1 && (j & m)) { j ^= m; m >>= 1; } j |= m;
+  }
+  for (let s = 2; s <= N; s <<= 1) {
+    const h = s >> 1, cs = new Float32Array(h), sn = new Float32Array(h);
+    for (let k = 0; k < h; k++) { cs[k] = Math.cos(2 * Math.PI * k / s); sn[k] = -Math.sin(2 * Math.PI * k / s); }
+    for (let i = 0; i < N; i += s) for (let k = 0; k < h; k++) {
+      const a = i + k, b = a + h, tr = re[b] * cs[k] - im[b] * sn[k], ti = re[b] * sn[k] + im[b] * cs[k];
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  const m = new Float32Array(N >> 1);
+  for (let i = 0; i < m.length; i++) m[i] = Math.hypot(re[i], im[i]);
+  return m;
+}
+
+// The spectrum's peaks, as [midi (fractional), magnitude]
+function spectralPeaks(x, sr) {
+  const m = fftMag(x), hz = sr / x.length, out = [];
+  const a = Math.floor(75 / hz), b = Math.min(m.length - 2, Math.ceil(1800 / hz));
+  let top = 0;
+  for (let i = a; i <= b; i++) if (m[i] > top) top = m[i];
+  for (let i = a; i <= b; i++) {
+    if (m[i] < top * 0.004 || m[i] <= m[i - 1] || m[i] < m[i + 1]) continue;
+    const l = Math.log(m[i - 1] + 1e-12), c = Math.log(m[i] + 1e-12), r = Math.log(m[i + 1] + 1e-12);
+    const d = 0.5 * (l - r) / (l - 2 * c + r);
+    out.push([69 + 12 * Math.log2((i + d) * hz / 440), m[i]]);
+  }
+  return out;
+}
+
+// How far the whole guitar is from A=440, in semitones (-0.5..0.5)
+function tuningOffset(peaks) {
+  let s = 0, c = 0;
+  for (const [p, m] of peaks) { if (p > 76) continue; const w = Math.sqrt(m), a = 2 * Math.PI * p; s += w * Math.sin(a); c += w * Math.cos(a); }
+  return Math.atan2(s, c) / (2 * Math.PI);
+}
+
+const PART = [1, 0.9, 0.75, 0.6, 0.5, 0.4, 0.33, 0.28];  // partials of one string, square-rooted magnitudes
+const DICT = [];
+for (let n = LO; n <= HI; n++) {
+  const t = new Float32Array(ROW_HI - LO + 1);
+  PART.forEach((w, k) => { const r = Math.round(n + 12 * Math.log2(k + 1)) - LO; if (r < t.length) t[r] += w; });
+  DICT.push(t);
+}
+
+// Which notes explain the spectrum together: non-negative fit of string templates,
+// so the overtones of one string are not mistaken for another string.
+function noteActivity(x, sr) {
+  const peaks = spectralPeaks(x, sr), off = tuningOffset(peaks);
+  const v = new Float32Array(ROW_HI - LO + 1);
+  for (const [p, m] of peaks) {
+    const q = p - off, r = Math.round(q) - LO;
+    if (r < 0 || r >= v.length) continue;
+    const e = Math.sqrt(m) * Math.exp(-Math.pow((q - Math.round(q)) / 0.35, 2));
+    if (e > v[r]) v[r] = e;
+  }
+  const K = DICT.length, h = new Float32Array(K).fill(1), num = DICT.map(t => t.reduce((s, w, r) => s + w * v[r], 0));
+  for (let it = 0; it < 150; it++) {
+    const y = new Float32Array(v.length);
+    for (let k = 0; k < K; k++) for (let r = 0; r < y.length; r++) y[r] += h[k] * DICT[k][r];
+    for (let k = 0; k < K; k++) { let d = 1e-9; for (let r = 0; r < y.length; r++) d += DICT[k][r] * y[r]; h[k] *= num[k] / d; }
+  }
+  return { h, off, v };
+}
+function pcActivity(h) {
+  const pc = new Float32Array(12);
+  h.forEach((a, k) => { const p = (k + LO) % 12; pc[p] = Math.max(pc[p], a); });
+  const top = Math.max(...pc) || 1;
+  return pc.map(a => a / top);
+}
+
+const NEED = 0.25, STRAY = 0.48, SELF = 0.14, OWN_IN = 0.07, OWN_OUT = 0.15;   // measured on sampled guitars
+// A softly played string can be explained away as an overtone of a louder one (string 4 in G).
+// But its own fundamental is still there, and is almost gone when the string is really muted.
+// Only for notes whose fundamental is not itself an overtone of a lower chord note.
+function heardItself(p, v, midi) {
+  const top = Math.max(...v) || 1;
+  return midi.some(m => m !== null && m % 12 === p && v[m - LO] / top >= SELF &&
+    !midi.some(b => b !== null && [12, 19, 24, 28, 31].includes(m - b)));
+}
+// Compare what was heard with one chord. pcs: Set of the chord's pitch classes.
+// spec, midi (optional): the spectrum by semitone and the chord's exact notes, to rescue soft strings.
+function judgeChord(h, pcs, spec, midi) {
+  const top = Math.max(...h) || 1, a = n => (n >= LO && n <= HI ? h[n - LO] / top : 0);
+  const pc = new Float32Array(12);
+  for (let n = LO; n <= HI; n++) {
+    let v = a(n);
+    // a note above the open 1st string that is also the 3rd or 5th partial of a sounding chord note is probably just that partial
+    if (n > 64 && !pcs.has(n % 12)) for (const d of [19, 28]) if (pcs.has((n - d + 120) % 12) && a(n - d) > 0.2) { v *= 0.45; break; }
+    if (v > pc[n % 12]) pc[n % 12] = v;
+  }
+  // An overtone can pose as a note in both directions, so the note's own fundamental has a say:
+  // without it a chord note does not count as played, and a stray note does not count as a mistake.
+  const own = spec ? Array.from({ length: 12 }, (_, p) => {
+    const top = Math.max(...spec) || 1; let f = 0;
+    if (pcs.has(p)) midi.forEach(m => { if (m !== null && m % 12 === p) f = Math.max(f, spec[m - LO] / top); });
+    else for (let n = LO; n <= HI; n++) if (n % 12 === p && a(n) > STRAY * 0.6) f = Math.max(f, spec[n - LO] / top);
+    return f;
+  }) : null;
+  const missing = [], stray = [];
+  pc.forEach((v, p) => { if (pcs.has(p)) { if (spec ? own[p] < OWN_IN || (v < NEED && !heardItself(p, spec, midi)) : v < NEED) missing.push(p); } else if (v > STRAY && (!spec || own[p] > OWN_OUT)) stray.push(p); });
+  stray.sort((x, y) => pc[y] - pc[x]);
+  return { ok: !missing.length && !stray.length, missing, stray, pc };
+}
+
+// ═══ One string at a time, while the others ring ═══
+// What matters is what a pluck ADDED. Every 25 ms the spectrum is compared with the one 200 ms
+// earlier, and each candidate note is followed on its own: its gain rises and falls once per pluck.
+const PICK_N = 8192, PICK_BACK = 8, PICK_MIN = 0.16, PICK_FLOOR = 1.5, PICK_WAIT = 150, PICK_SHARE = 0.65, SUR_MIN = 0.18, SUR_LEAD = 0.7, SUR_FLOOR = 0.0004, SUR_OTHERS = 0.5, GHOST = 0.22, GROW = 1.5;
+// A string left ringing is predictable: from two moments its wave can be carried on to a third. Whatever
+// differs from that was added by a new pluck, even when it lands on an overtone of the bass (string 3 in
+// G, Am, A; string 2 in D, Dm) and leaves the level unchanged, or even lower. 0 = as predicted, 1 = all new.
+const HANNS = {};
+function hannOf(W) { return HANNS[W] = HANNS[W] || Float32Array.from({ length: W }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / W)); }
+function surprise(x, sr, f) {
+  const W = Math.round(sr * 0.125), gap = Math.round(sr * 0.14), d = Math.round(sr * 0.045), end = x.length;
+  const w = 2 * Math.PI * f / sr, cw = Math.cos(w), sw = Math.sin(w), hann = hannOf(W);
+  const dft = e => {
+    let a = 0, b = 0, p = w * (e - W), co = Math.cos(p), si = Math.sin(p);
+    for (let i = 0; i < W; i++) { const v = x[e - W + i] * hann[i]; a += v * co; b -= v * si; const t = co * cw - si * sw; si = si * cw + co * sw; co = t; }
+    return [a, b];
+  };
+  const c = dft(end), o1 = dft(end - gap), o2 = dft(end - gap - d), m1 = Math.hypot(...o1), m2 = Math.hypot(...o2), mc = Math.hypot(...c);
+  // phase here is relative to f, so it only drifts by the small error of f
+  let turn = Math.atan2(o1[1], o1[0]) - Math.atan2(o2[1], o2[0]); turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+  const k = gap / d, mag = m1 * Math.min(1, Math.pow(m1 / (m2 || 1e-9), k)), ph = Math.atan2(o1[1], o1[0]) + turn * k;
+  return { r: Math.hypot(c[0] - mag * Math.cos(ph), c[1] - mag * Math.sin(ph)) / (mc + mag + 1e-9), m: Math.max(mc, mag) / W, add: Math.hypot(c[0] - mag * Math.cos(ph), c[1] - mag * Math.sin(ph)) / W };
+}
+
+class PickDetector {
+  constructor(cands) { this.c = cands; this.hist = []; this.g = cands.map(() => []); this.group = null; this.lastT = -1e9; this.lastGain = 0; this.raw = []; this.sur = []; }
+  // x: the last PICK_N samples. want: the note we are waiting for.
+  // About 0.3 s after a pluck returns { hit: it was the wanted string, midi: the strongest one }, otherwise null.
+  push(x, sr, now, want, level = 1) {
+    if (want !== this.want) { this.want = want; this.raw = []; this.sur = []; }   // nothing heard while waiting for another string counts
+    const long = x; x = x.subarray(x.length - PICK_N);
+    const m = fftMag(x), hz = sr / x.length;
+    const at = f => { let v = 0; for (let i = Math.max(1, Math.floor(f / hz * 0.985)); i <= Math.ceil(f / hz * 1.015); i++) v = Math.max(v, m[i]); return Math.sqrt(v); };
+    // a real note is a peak of its own, not the skirt of the click at the moment of the pluck
+    const isPeak = f => { const lo = Math.max(2, Math.floor(f / hz * 0.985)), hi = Math.ceil(f / hz * 1.015); let j = lo; for (let i = lo; i <= hi; i++) if (m[i] > m[j]) j = i; return m[j] >= m[j - 1] && m[j] >= m[j + 1] && m[j] > 1.6 * Math.min(m[j - 2], m[j + 2]); };
+    const cur = this.c.map(n => [1, 2, 3, 4, 5].map(k => at(440 * Math.pow(2, (n - 69) / 12) * k)));
+    let top = 0; for (let i = Math.floor(75 / hz); i < 1800 / hz; i++) top = Math.max(top, m[i]);
+    top = Math.max(Math.sqrt(top), PICK_FLOOR * Math.sqrt(level));
+    this.hist.push(cur);
+    if (this.hist.length <= PICK_BACK) return null;
+    const old = this.hist.shift(), up = (i, k) => Math.max(0, cur[i][k] - old[i][k] * 1.05) / top;
+    const own = this.c.map((_, i) => up(i, 0));
+    this.c.forEach((n, i) => {
+      const all = (2 * up(i, 0) + up(i, 1) / 2 + up(i, 2) / 3 + up(i, 3) / 4 + up(i, 4) / 5) / 3.28;
+      // the rise of an overtone of a lower string that was itself plucked just now (not one that was already ringing)
+      const ghost = this.c.some((b, j) => [12, 19, 24, 28, 31].includes(n - b) && own[j] > GHOST * own[i] && cur[j][0] > GROW * old[j][0]);
+      const raw = isPeak(440 * Math.pow(2, (n - 69) / 12)) ? Math.min(all, own[i] * 1.5) : 0;
+      if (n === want) { this.raw.push(raw); if (this.raw.length > 14) this.raw.shift(); }
+      const s = this.g[i]; s.push({ v: ghost ? 0 : raw, t: now }); if (s.length > 7) s.shift();
+      if (s.length < 7) return;
+      const mid = s[3];                                          // a local peak of this note's gain
+      if (mid.v > PICK_MIN && s.every(q => q.v <= mid.v)) {
+        if (!this.group) this.group = { end: now + PICK_WAIT, heard: new Map(), t: mid.t };
+        const h = this.group.heard;
+        if (!(h.get(n) >= mid.v)) h.set(n, mid.v);
+      }
+    });
+    if (want !== this.c[0]) {
+      const f0 = 440 * Math.pow(2, (want - 69) / 12), s1 = surprise(long, sr, f0), s2 = surprise(long, sr, 2 * f0);
+      const v = s1.m > SUR_FLOOR * level && s2.m > SUR_FLOOR * level / 3 ? Math.sqrt(s1.r * s2.r) : s1.m > SUR_FLOOR * level ? s1.r * 0.7 : 0;
+      this.sur.push({ v, t: now }); if (this.sur.length > 7) this.sur.shift();
+      const f = this.sur.length === 7 && this.sur[3];
+      // and more must have been added at the wanted note than at any other string's (its own overtones aside)
+      if (f && f.v > SUR_MIN && this.sur.every(q => q.v <= f.v) &&
+          this.c.every(n => n === want || [12, 19, 24].includes(n - want) || surprise(long, sr, 440 * Math.pow(2, (n - 69) / 12)).add < SUR_LEAD * s1.add)) {
+        if (!this.group) this.group = { end: now + PICK_WAIT, heard: new Map(), t: f.t };
+        this.group.sur = want;
+      }
+    }
+    const g = this.group;
+    if (!g || now < g.end) return null;
+    this.group = null;
+    const [midi, gain] = [...g.heard].sort((a, b) => b[1] - a[1])[0] || [want, PICK_MIN];
+    const others = Math.max(0, ...[...g.heard].filter(([n]) => n !== want).map(([, v]) => v));
+    if (g.t - this.lastT < 230 && gain < 0.4 * this.lastGain) return null;   // the same pluck, still settling
+    this.lastT = g.t; this.lastGain = gain;
+    // The wanted note can be an octave of a ringing bass and be set aside as its overtone, leaving
+    // only a smear two frets away. If the wanted note itself rose too, do not blame the student.
+    const smear = midi !== want && Math.abs(midi - want) <= 3 && Math.max(0, ...this.raw) >= 0.8 * gain;
+    return { unsure: smear, hit: (g.sur === want && others < SUR_OTHERS) || (g.heard.get(want) || 0) >= PICK_SHARE * gain, midi, gain, t: g.t };
+  }
+}
+
+// ═══ Playing on the beat ═══
+// When was something struck? Every 10 ms the spectrum of the last 85 ms is compared with that of 80 ms
+// earlier. A shorter window hears the slow beating of ringing strings as new strums, and misses light upstrokes.
+const LV_REF = 15, LV_MIN = 0.02, LV_FADE = 0.999, ON_N = 4096, ON_HOP = 10, ON_BACK = 8, ON_MIN = 0.125, ON_GAP = 130;
+class OnsetFinder {
+  constructor() { this.f = []; this.v = []; this.t = 0; this.hits = []; this.peak = 0; }
+  // How loud this guitar is in this microphone, against a close one: 1 = close, 0.05 = far or soft
+  get level() { return Math.max(LV_MIN, Math.min(1, this.peak / LV_REF)); }
+  // x: the latest samples, ending now. Adds to hits the peaks of new sound (about 50-70 ms after the strum).
+  // A small noise just before a strum (a finger landing on a string) gives way to the strum itself.
+  push(x, sr, now) {
+    const hz = sr / ON_N, a = Math.round(90 / hz), b = Math.round(1800 / hz);
+    if (now - this.t > 200) { this.t = now - ON_HOP; this.f = []; this.v = []; }        // first time, or the page was asleep
+    for (; this.t + ON_HOP <= now; ) {
+      this.t += ON_HOP;
+      const end = x.length - Math.round((now - this.t) * sr / 1000), m = fftMag(x.subarray(end - ON_N, end)), r = new Float32Array(b - a + 1);
+      let top = 0; for (let i = a; i <= b; i++) top = Math.max(top, r[i - a] = m[i]);
+      this.peak = Math.max(top, this.peak * LV_FADE);
+      this.f.push(r); if (this.f.length <= ON_BACK) continue;
+      const o = this.f.shift(), k10 = 10 / this.level, L = z => Math.log(1 + k10 * z); let v = 0;
+      for (let k = 0; k < r.length; k++) v += Math.max(0, L(r[k]) - L(Math.max(o[k], o[k - 1] || 0, o[k + 1] || 0)));
+      this.v.push(v / r.length); if (this.v.length > 9) this.v.shift();
+      const mid = this.v[4], t = this.t - 4 * ON_HOP;
+      if (this.v.length === 9 && mid > ON_MIN && this.v.every(q => q <= mid)) {
+        const last = this.hits[this.hits.length - 1];
+        if (!last || t - last.t > ON_GAP) this.hits.push({ t, v: mid }); else if (mid > 1.5 * last.v) this.hits[this.hits.length - 1] = { t, v: mid };
+      }
+    }
+  }
+}
+
+// One expected pluck. It listens from before its moment until the sound has settled, so neighbours may overlap.
+const SLOT_FROM = 400, SLOT_TO = 470;
+class PluckSlot {
+  // bass: a laptop microphone hardly hears its fundamental, so its overtones are not proof of another string
+  constructor(cands, want, at, bass) { this.want = want; this.bass = bass; this.at = at; this.det = new PickDetector(cands); this.ev = []; }
+  push(x, sr, now, level = 1) {
+    if (now < this.at - SLOT_FROM || now > this.at + SLOT_TO) return;
+    const e = this.det.push(x, sr, now, this.want, level); if (e) this.ev.push(e);
+  }
+  // struck: when this pluck was heard, or null. Returns 'hit', 'other' (with the note heard), 'unclear' or 'none'
+  verdict(struck) {
+    const c = struck === null ? this.at : struck, near = this.ev.filter(e => e.t > c - 200 && e.t < c + 200);
+    if (near.some(e => e.hit)) return { k: 'hit' };
+    const o = near.filter(e => !e.unsure && e.gain >= 0.3 && e.midi !== this.want && !(this.bass && [12, 19, 24, 28, 31].includes(e.midi - this.want))).sort((a, b) => b.gain - a.gain)[0];
+    return o && struck !== null ? { k: 'other', midi: o.midi } : { k: struck === null ? 'none' : 'unclear' };
+  }
+}
+// The strum that belongs to each expected moment: nearest first, each used once
+function matchStrikes(times, strikes, reach) {
+  const pairs = [], got = times.map(() => null), used = new Set();
+  times.forEach((t, i) => strikes.forEach((s, j) => { if (Math.abs(s - t) <= reach) pairs.push([Math.abs(s - t), i, j]); }));
+  pairs.sort((a, b) => a[0] - b[0]).forEach(([, i, j]) => { if (got[i] === null && !used.has(j)) { got[i] = strikes[j]; used.add(j); } });
+  return { got, extra: strikes.filter((_, j) => !used.has(j)) };
+}
+
+// ═══ Chords ═══
+const URLP = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const OPEN = [40, 45, 50, 55, 59, 64];                       // strings 6..1
+const HE = ['דו', 'דו♯', 'רה', 'רה♯', 'מי', 'פה', 'פה♯', 'סול', 'סול♯', 'לה', 'לה♯', 'סי'];
+const EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// frets and fingers from string 6 to string 1; x = not played. Chords without fingers are only recognised, not taught.
+const CHORDS = {
+  Em: { he: 'מי מינור',  frets: '022000', fingers: '023000' },
+  Am: { he: 'לה מינור',  frets: 'x02210', fingers: '002310' },
+  C:  { he: 'דו מז\'ור',  frets: 'x32010', fingers: '032010' },
+  G:  { he: 'סול מז\'ור', frets: '320003', fingers: '210003' },
+  E:  { he: 'מי מז\'ור',  frets: '022100', fingers: '023100' },
+  A:  { he: 'לה מז\'ור',  frets: 'x02220', fingers: '001230' },
+  D:  { he: 'רה מז\'ור',  frets: 'xx0232', fingers: '000132' },
+  Dm: { he: 'רה מינור',  frets: 'xx0231', fingers: '000231' },
+  F: { he: 'פה מז\'ור', frets: '133211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' }
+};
+for (const c of Object.values(CHORDS)) {
+  c.midi = [...c.frets].map((f, i) => f === 'x' ? null : OPEN[i] + +f);
+  c.pcs = new Set(c.midi.filter(m => m !== null).map(m => m % 12));
+}
+const TAUGHT = Object.keys(CHORDS).filter(k => CHORDS[k].fingers);
+const asked = (URLP.get('chords') || '').split(',').filter(k => TAUGHT.includes(k));
+const SET = asked.length ? asked : TAUGHT;
+
+let cur = SET[0], mode = 'one', good = 0, tries = 0, nextTimer = null;
+
+function diagramSvg(k, badStrings, goldString) {
+  const c = CHORDS[k], X = i => 30 + i * 34, Y = f => 34 + f * 42, bad = new Set(badStrings || []);
+  let s = '';
+  for (let f = 0; f <= 4; f++) s += `<line x1="30" x2="200" y1="${Y(f)}" y2="${Y(f)}" stroke="#2C3E5D" stroke-width="${f ? 1.5 : 6}" stroke-linecap="square"/>`;
+  for (let i = 0; i < 6; i++) {
+    const red = bad.has(6 - i), gold = goldString === 6 - i, f = c.frets[i];
+    s += `<line x1="${X(i)}" x2="${X(i)}" y1="34" y2="202" stroke="${red ? '#c0392b' : gold ? '#C9A84C' : '#2C3E5D'}" stroke-width="${red || gold ? 5 : 2.4 - i * 0.25}"/>`;
+    if (f === 'x') s += `<text x="${X(i)}" y="22" text-anchor="middle" font-size="18" font-weight="700" fill="#4F5B6B">✕</text>`;
+    if (f === '0') s += `<circle cx="${X(i)}" cy="16" r="6.5" fill="none" stroke="#4F5B6B" stroke-width="2"/>`;
+    s += `<text x="${X(i)}" y="226" text-anchor="middle" font-size="14" fill="${red ? '#c0392b' : '#4F5B6B'}" font-weight="${red ? 700 : 400}">${6 - i}</text>`;
+  }
+  for (let i = 0; i < 6; i++) {
+    const f = +c.frets[i]; if (!f) continue;
+    s += `<circle cx="${X(i)}" cy="${Y(f) - 21}" r="14.5" fill="${bad.has(6 - i) ? '#c0392b' : '#2C3E5D'}"/>` +
+         `<text x="${X(i)}" y="${Y(f) - 15.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${c.fingers[i]}</text>`;
+  }
+  return s;
+}
+function drawDiagram(badStrings, goldString) {
+  const c = CHORDS[cur];
+  $('diagram').innerHTML = diagramSvg(cur, badStrings, goldString);
+  $('diagram').setAttribute('aria-label', cur + ': ' + [...c.frets].map((f, i) => 'מיתר ' + (6 - i) + ' ' + (f === 'x' ? 'לא מנוגן' : f === '0' ? 'פתוח' : 'סריג ' + f)).join(', '));
+}
+
+function say(msg, cls, hint) {
+  $('msg').textContent = msg; $('msg').className = cls || ''; $('hint').textContent = hint || '';
+  $('card').className = 'card' + (cls ? ' ' + cls : '');
+}
+function setChord(k) {
+  cur = k; clearTimeout(nextTimer); nextTimer = null; pending = null; clearReport();
+  $('name').textContent = k; $('full').textContent = CHORDS[k].he;
+  paintChips();
+  drawDiagram();
+  say(listening ? 'פרוט את האקורד' : '');
+}
+const mixSet = new Set(SET.slice(0, 4));
+function paintChips() {
+  document.querySelectorAll('#chords .chip').forEach(b => { const on = mode === 'mix' ? mixSet.has(b.textContent) : b.textContent === cur; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+}
+function chipTap(k) {
+  if (mode !== 'mix') { setChord(k); if (mode === 'pick') startPattern(); return; }
+  if (!mixSet.has(k)) mixSet.add(k); else if (mixSet.size > 2) mixSet.delete(k);
+  if (mixSet.has(cur)) paintChips(); else setChord([...mixSet][0]);
+}
+function showScore() { $('score').textContent = tries ? `${good} נכונים מתוך ${tries} פריטות` : ''; }
+
+// ═══ What to tell the student ═══
+function explain(r, h) {
+  const c = CHORDS[cur], found = c.pcs.size - r.missing.length;
+  // Only with a stray note: a muted string alone can leave overtones that look like another chord
+  if (r.stray.length) for (const k of Object.keys(CHORDS)) {
+    if (k !== cur && judgeChord(h, CHORDS[k].pcs).ok) return { msg: 'זה נשמע כמו ' + k, hint: `ביקשנו ${cur}. השווה את האצבעות לתרשים.`, strings: [] };
+  }
+  if (found <= 1) return { msg: 'לא שמעתי את האקורד המלא', hint: 'פרוט את כל המיתרים יחד, ותן להם לצלצל רגע.', strings: [] };
+  // A stray note that is the open sound of a string that should be pressed
+  for (const p of r.stray) {
+    const at = [0, 1, 2, 3, 4, 5].filter(i => +c.frets[i] > 0 && OPEN[i] % 12 === p);
+    if (at.length) {
+      const names = at.map(i => 6 - i);
+      return { msg: 'כמעט!', strings: names, hint: `נראה שמיתר ${names.join(' או ')} נשמע פתוח. לחץ עליו חזק יותר, קרוב לסריג.` };
+    }
+  }
+  if (r.missing.length) {
+    const p = r.missing[0], at = [0, 1, 2, 3, 4, 5].filter(i => c.midi[i] !== null && c.midi[i] % 12 === p), names = at.map(i => 6 - i);
+    const tip = at.some(i => +c.frets[i] > 0) ? 'לחץ חזק יותר, ובדוק שאצבע אחרת לא נוגעת בו.' : 'הוא אמור להיות פתוח: בדוק שאף אצבע לא נוגעת בו.';
+    return { msg: 'כמעט!', strings: names, hint: names.length === 1 ? `לא שמעתי את מיתר ${names[0]} (${HE[p]}). ${tip}`
+      : `חסר הצליל ${HE[p]}. בדוק את מיתרים ${names.join(' ו-')}.` };
+  }
+  return { msg: 'כמעט!', strings: [], hint: `נשמע גם ${HE[r.stray[0]]}, שלא שייך לאקורד. בדוק שכל אצבע על המיתר והסריג הנכונים.` };
+}
+
+function judged(h, off, spec) {
+  const r = judgeChord(h, CHORDS[cur].pcs, spec, CHORDS[cur].midi);
+  if (DEBUG) showDebug(r, off);
+  tries++;
+  const tune = Math.abs(off) > 0.3 ? ' הגיטרה נשמעת לא מכוונת, כדאי לפתוח את הטיונר.' : '';
+  if (r.ok) {
+    good++; drawDiagram(); say('מצוין! ' + cur + ' נקי', 'ok', tune);
+    if (mode === 'mix' && mixSet.size > 1) nextTimer = setTimeout(() => {
+      const rest = [...mixSet].filter(k => k !== cur); setChord(rest[Math.floor(Math.random() * rest.length)]);
+    }, 1300);
+  } else {
+    const e = explain(r, h); drawDiagram(e.strings); say(e.msg, 'bad', e.hint + tune);
+  }
+  showScore();
+}
+
+// ═══ Microphone ═══
+const DEBUG = URLP.get('debug') === '1';
+let listening = false, audioCtx = null, analyser = null, stream = null, timer = 0;
+let levels = [], pending = null, deafUntil = 0;
+
+async function startMic() {
+  $('help').style.display = 'none';
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Insecure' };
+    // No voice processing: it fades a ringing chord out as if it were noise
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { if (e.name === 'NotAllowedError') throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 32768;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    listening = true; levels = []; pending = null; deafUntil = performance.now() + 400;
+    $('mic').textContent = 'סול מקשיב לך (לעצירה)'; $('mic').classList.add('on');
+    if (mode === 'pick' && !metro) startPattern(); else say('פרוט את האקורד');
+    timer = setInterval(listen, 25);   // not requestAnimationFrame: that stops when the frame is off screen
+  } catch (e) { stopMic(); micHelp(e.name); }
+}
+function stopMic() {
+  listening = false; clearInterval(timer); pending = null;
+  if (audioCtx) audioCtx.close();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  audioCtx = analyser = stream = null;
+  $('mic').textContent = '🎤 התחל: סול יקשיב לך'; $('mic').classList.remove('on'); $('vol').style.transform = 'scaleX(0)';
+}
+function micHelp(name) {
+  const t = name === 'NotAllowedError' ? 'הדפדפן חסם את המיקרופון. לחץ על הסמל שליד כתובת האתר, אפשר "מיקרופון" ונסה שוב.'
+    : name === 'NotFoundError' ? 'לא נמצא מיקרופון. חבר מיקרופון, או תרגל מהטלפון.'
+    : name === 'NotReadableError' ? 'המיקרופון תפוס, כנראה בתוכנה אחרת (זום, הקלטה). סגור אותה ונסה שוב.'
+    : 'לא הצלחנו להפעיל את המיקרופון. נסה לרענן, או לפתוח בדפדפן Chrome או Safari.';
+  $('help').textContent = '🎤 ' + t; $('help').style.display = 'block';
+}
+
+// The last ENG_N samples; a 96 kHz device is halved so the window stays long enough for low strings
+function grab() {
+  const all = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(all);
+  if (audioCtx.sampleRate < 60000) return { x: all.slice(-ENG_N), sr: audioCtx.sampleRate, all };
+  const x = new Float32Array(ENG_N); for (let i = 0; i < ENG_N; i++) x[i] = (all[2 * i] + all[2 * i + 1]) / 2;
+  return { x, sr: audioCtx.sampleRate / 2, all };
+}
+
+function listen() {
+  if (!listening || !analyser) return;
+  const now = performance.now(), g = grab();
+  let rms = 0; for (let i = g.all.length - 1024; i < g.all.length; i++) rms += g.all[i] * g.all[i];
+  rms = Math.sqrt(rms / 1024);
+  $('vol').style.transform = `scaleX(${Math.min(rms * 5, 1)})`;
+  levels = levels.filter(l => now - l.t < 160);
+  const low = levels.length ? Math.min(...levels.map(l => l.v)) : rms;
+  levels.push({ t: now, v: rms });
+  if (isRun()) { if (run) rhythmFrame(now, g, rms, low); return; }
+  if (mode === 'pick') { if (now >= deafUntil) pickFrame(now, g); return; }
+  if (now < deafUntil || nextTimer) { pending = null; return; }
+
+  const attack = rms > 0.01 && rms > low * 1.8;
+  if (attack && (!pending || now - pending.first < 600)) {       // a slow strum keeps moving the start
+    if (!pending) { pending = { first: now, peak: 0, sum: null, spec: null, off: 0, n: 0 }; }
+    if (!pending.n) pending.at = now;
+  }
+  if (!pending) return;
+  pending.peak = Math.max(pending.peak, rms);
+  const full = ENG_N / g.sr * 1000 + 60, due = [full, full + 200][pending.n];   // the window must start after the strum
+  if (now - pending.at < due) return;
+  if (rms < 0.004 || rms < pending.peak * 0.05) { pending = null; return; }     // a knock, not a chord
+  const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1;
+  pending.sum = a.h.map((v, i) => v / top + (pending.sum ? pending.sum[i] : 0));
+  const vt = Math.max(...a.v) || 1;
+  pending.spec = a.v.map((x, i) => x / vt + (pending.spec ? pending.spec[i] : 0));
+  pending.off += a.off / 2; pending.n++;
+  if (pending.n === 2) { const p = pending; pending = null; judged(p.sum, p.off, p.spec); }
+}
+
+// ═══ Chord changes in rhythm ═══
+// One strum per chord, on its first beat. Each chord is judged by two separate things:
+//   timing: the strum closest to the beat;  chord: what rings in the half second after it.
+const BARS = 8, ON_TIME_MS = 130, RING = 0.85;
+const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['A', 'D'], ['Am', 'Dm'], ['Am', 'E'], ['G', 'D'],
+  ['C', 'Am', 'Em', 'G'], ['G', 'D', 'Em', 'C'], ['A', 'D', 'A', 'E'], ['Am', 'Dm', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']].filter(q => q.every(k => SET.includes(k)));
+const askedSeq = (URLP.get('seq') || '').split(',').filter(k => TAUGHT.includes(k));
+if (askedSeq.length > 1) { const same = SEQS.findIndex(q => q.join() === askedSeq.join()); if (same >= 0) SEQS.splice(same, 1); SEQS.unshift(askedSeq); }
+let seq = SEQS[0], bpm = [50, 70, 90].includes(+URLP.get('bpm')) ? +URLP.get('bpm') : 50, len = URLP.get('beats') === '2' ? 2 : 4;
+let run = null, starting = false, marks = [];
+const seqAt = i => seq[i % seq.length];
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+function rhythmTick(ctx, t, accent) {                          // filtered noise: no pitch, so it is never heard as a note
+  const n = Math.floor(ctx.sampleRate * 0.03), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 5));
+  const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b; hp.type = 'highpass'; hp.frequency.value = accent ? 2000 : 3200; g.gain.value = accent ? 1 : 0.55;
+  s.connect(hp); hp.connect(g); g.connect(ctx.destination); s.start(t);
+}
+
+async function startRun() {
+  if (run || starting) return;
+  starting = true; stopDemo();
+  if (!listening) await startMic();
+  starting = false;
+  if (!listening || !isRun()) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), beat = 60 / bpm, per = barLen(), tick = isGroove() ? grooveTick : rhythmTick;
+  await ctx.resume();
+  const a0 = ctx.currentTime + 0.5 + 4 * beat;                 // beat 0, after a count-in of 4
+  for (let b = -4; b < BARS * per; b++) tick(ctx, a0 + b * beat, b < 0 ? b === -4 : b % per === 0);
+  const t0 = performance.now() + (a0 - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+  marks = [];
+  run = { ctx, t0, beat: beat * 1000, bar: beat * per * 1000, tile: [], raw: [], strums: [], i: 0, cand: null, lag: parseFloat(store.get('solMicLag')) || 0, lagDone: false, offs: [], shown: null, log: [] };
+  run.a0 = a0; run.seen = null; run.laneBar = 0;
+  clearReport();
+  if (isGroove()) { setupGroove(run); startTake(run); }
+  $('go').textContent = '■ עצור'; $('go').classList.add('stop');
+  say('הקשב לספירה', '', howTo());
+  document.body.classList.add('running');
+  drawRhythm(0, -1); drawLane(); requestAnimationFrame(sweep);
+}
+function stopRun() {
+  if (run) { run.ctx.close(); run = null; }
+  document.body.classList.remove('running');
+  $('go').textContent = '▶ התחל'; $('go').classList.remove('stop');
+  if (listening) stopMic();
+}
+
+// Level below about 500 Hz: the guitar, without the metronome click coming back from the speaker
+function lowLevel(all, sr) {
+  const k = 1 - Math.exp(-2 * Math.PI * 500 / sr), from = all.length - 2048;
+  let a = 0, b = 0, e = 0;
+  for (let i = from; i < all.length; i++) { a += k * (all[i] - a); b += k * (a - b); if (i >= from + 1024) e += b * b; }
+  return Math.sqrt(e / 1024);
+}
+
+// How late this device hears its own clicks (a phone adds 0.2-0.3 s), from the count-in.
+// With headphones the clicks are not heard, and the last measured lag is kept.
+function measureRunLag() {
+  const look = Math.min(500, run.beat * 0.85), offs = [];
+  for (let b = -4; b < 0; b++) { const tk = run.t0 + b * run.beat, e = run.raw.find(t => t >= tk - 30 && t <= tk + look); if (e) offs.push(e - tk); }
+  offs.sort((x, y) => x - y);
+  if (offs.length >= 3 && offs[offs.length - 1] - offs[0] <= 60) { run.lag = Math.max(0, offs[offs.length >> 1]); store.set('solMicLag', String(Math.round(run.lag))); }
+  run.lagDone = true;
+}
+
+function rhythmFrame(now, g, rms, low) {
+  const R = run, t = now - R.t0;
+  if (rms > 0.004 && rms > low * 1.8 && now - (R.raw[R.raw.length - 1] || 0) > 120) R.raw.push(now);
+  // strums
+  const lv = lowLevel(g.all, audioCtx.sampleRate);
+  R.lows = (R.lows || []).filter(l => now - l.t < 160);
+  const base = R.lows.length ? Math.min(...R.lows.map(l => l.v)) : lv;
+  R.lows.push({ t: now, v: lv });
+  if (lv > 0.006 && lv > base * 1.5 && now - (R.strums[R.strums.length - 1] || 0) > 220) R.strums.push(now);
+
+  if (!R.lagDone && t > -R.beat * 0.1) measureRunLag();
+  const beatNo = Math.floor((R.seen === null ? t : now - R.seen) / R.beat);   // the screen follows the same clock as the line
+  if (beatNo !== R.shown) { R.shown = beatNo; showBeat(beatNo); }
+  if (isGroove()) { grooveFrame(now, g, lv); return; }
+  if (R.i >= BARS) { finishRun(); return; }
+
+  // the chord being judged
+  const at = R.t0 + R.lag + R.i * R.bar, early = Math.min(350, R.beat * 0.5), late = Math.min(900, R.bar * 0.5);
+  if (now < at - early || !R.lagDone) return;
+  const near = R.strums.filter(x => x >= at - early && x <= at + late).sort((x, y) => Math.abs(x - at) - Math.abs(y - at))[0];
+  if (near && (!R.cand || R.cand.t !== near)) R.cand = { t: near, n: 0, sum: null, spec: null };
+  if (!near && now > at + late) R.cand = R.cand || { t: null, n: 0, sum: null, spec: null };   // no clear attack: judge what is ringing
+  const c = R.cand;
+  if (!c) return;
+  const full = ENG_N / g.sr * 1000 + 60, due = c.t === null ? at + late + c.n * 150 : c.t + full + c.n * 150;
+  if (now < due) return;
+  if (lv < 0.0025) { setMark('miss', null); return; }
+  const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
+  c.sum = a.h.map((v, i) => v / top + (c.sum ? c.sum[i] : 0));
+  c.spec = a.v.map((v, i) => v / vt + (c.spec ? c.spec[i] : 0));
+  if (++c.n < 2) return;
+  const ok = judgeAfter(c, R.i);
+  const d = c.t === null ? null : c.t - at;
+  if (c.t === null) setMark('miss', null);                      // only the previous strum still ringing, or nothing on the beat
+  else if (!ok.ok) setMark('wrong', d, ok);
+  else { R.offs.push(d); setMark(Math.abs(d) <= ON_TIME_MS ? 'ok' : d < 0 ? 'early' : 'late', d, ok); }
+}
+// Strings of the previous chord may still ring under this one: only a loud leftover counts
+function judgeAfter(c, i) {
+  const k = seqAt(i), r = judgeChord(c.sum, CHORDS[k].pcs, c.spec, CHORDS[k].midi);
+  if (i) { const prev = CHORDS[seqAt(i - 1)].pcs; r.stray = r.stray.filter(p => !prev.has(p) || r.pc[p] > RING); r.ok = !r.missing.length && !r.stray.length; }
+  return r;
+}
+function setMark(m, d, r) {
+  marks[run.i] = m;
+  run.log.push(`${run.i + 1} ${seqAt(run.i)} ${m} ${d === null ? '' : Math.round(d) + 'ms'}${r && !r.ok ? ' missing[' + r.missing.map(p => EN[p]) + '] extra[' + r.stray.map(p => EN[p] + r.pc[p].toFixed(2)) + ']' : ''}`);
+  run.i++; run.cand = null;
+  drawTiles(Math.floor(run.shown / len));
+}
+
+function showBeat(b) {
+  if (b < 0) { if (b >= -4) { $('msg').textContent = String(b + 5); } return; }
+  const len = barLen();
+  if (b >= BARS * len) return;
+  if (b === 0) say('');
+  if (b % len === 0) { drawRhythm(b / len, b / len); run.gold = null; }
+}
+let tiles = [];
+function drawTiles(curBar) {
+  tiles = run ? run.tile : marks.length ? tiles : [];
+  const T = { ok: '✓', early: 'מוקדם', late: 'מאוחר', wrong: '✗', miss: 'חסר' };
+  $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
+}
+function drawRhythm(i, curBar) {
+  const last = i + 1 >= BARS;
+  $('now-name').textContent = seqAt(i); $('now-svg').innerHTML = diagramSvg(seqAt(i));
+  $('next-name').textContent = last ? 'סוף' : seqAt(i + 1); $('next-svg').innerHTML = last ? '' : diagramSvg(seqAt(i + 1));
+  drawTiles(curBar);
+}
+
+function finishRun() {
+  const log = run.log, lag = run.lag, offs = run.offs.sort((a, b) => a - b);
+  stopRun(); drawRhythm(0, -1); drawLane();
+  const count = m => marks.filter(x => x === m).length, right = count('ok') + count('early') + count('late');
+  if (count('miss') === BARS) { say('לא שמעתי את הגיטרה', 'bad', 'התקרב למיקרופון, ונסה קודם "אקורד אחד" כדי לבדוק שהוא שומע אותך.'); return; }
+  // the change that failed most (the first chord has no change before it)
+  const fails = {};
+  marks.forEach((m, i) => { if (i && m !== 'ok') { const k = seqAt(i - 1) + ' ← ' + seqAt(i); fails[k] = (fails[k] || 0) + (m === 'wrong' || m === 'miss' ? 2 : 1); } });
+  const worst = Object.entries(fails).sort((a, b) => b[1] - a[1])[0], med = offs[offs.length >> 1];
+  const tips = [`${count('ok')} מהם בזמן.`];
+  if (offs.length >= 4 && med > 60) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
+  if (offs.length >= 4 && med < -60) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
+  if (worst && worst[1] > 2) { const [a, b] = worst[0].split(' ← '); tips.push(`המעבר מ-${a} ל-${b} הכי קשה כרגע: תרגל אותו לאט, בלי מטרונום.`); }
+  else if (count('ok') === BARS) tips.push(len === 4 ? 'אפשר לעבור ל-2 פעימות לאקורד.' : bpm < 90 ? 'אפשר לעלות במהירות.' : 'אפשר לעבור לסדרה הבאה.');
+  say(`${right} מתוך ${BARS} אקורדים נכונים`, right >= BARS * 0.75 ? 'ok' : '', tips.join(' '));
+  if (DEBUG) { $('debug').style.display = 'block'; $('dbg-txt').style.whiteSpace = 'pre'; $('dbg-txt').textContent = `lag ${Math.round(lag)} ms, ${bpm} bpm\n` + log.join('\n'); }
+}
+function chipGroup(id, attr, get, set) {
+  const paint = () => document.querySelectorAll(`#${id} .chip`).forEach(b => b.classList.toggle('active', b.dataset[attr] === String(get())));
+  document.querySelectorAll(`#${id} .chip`).forEach(b => b.onclick = () => { stopRun(); stopDemo(); marks = []; set(b.dataset[attr]); paint(); openRhythm(); });
+  paint();
+}
+const howTo = () => mode === 'pick' ? 'מיתר אחד בכל פעם, לפי הסימון. האקורד מתחלף בכל תיבה.' : mode === 'strum' ? 'יד ימין ממשיכה לנוע כל הזמן. האקורד מתחלף בכל תיבה.' : 'פריטה אחת בכל אקורד, על הפעימה הראשונה.';
+function openRhythm() { clearReport(); drawRhythm(0, -1); if (isGroove()) openGroove(); drawLane(); say('', '', howTo() + ' לפני כן יש ספירה של 4.'); }
+
+// ═══ Picking: bass, 3, 2, 1 ═══
+// No beat yet: waits for each string in turn, while the earlier ones ring.
+let pattern = [], step = 0, picker = null, slips = 0, ear = null, lastPluck = null, blamed = false;      // ear: only for how loud the guitar is
+function startPattern() {
+  const c = CHORDS[cur], bass = c.midi.findIndex(m => m !== null);
+  pattern = [bass, 3, 4, 5].map(i => ({ midi: c.midi[i], string: 6 - i }));
+  // listen for the chord's notes, and for the open sound of every string that should be pressed
+  picker = new PickDetector([...new Set(c.midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))]);
+  step = 0; slips = 0; ear = new OnsetFinder(); lastPluck = null; blamed = false; drawPattern();
+  if (listening) say('התחל מהבס: מיתר ' + pattern[0].string);
+}
+function drawPattern(done) {
+  const at = done ? 0 : step;
+  if (!$('pattern').firstChild) $('pattern').innerHTML = '<div class="tab"></div><div class="line"></div>';
+  $('pattern').firstChild.innerHTML = tabHtml(pattern.map((p, i) => ({ i, string: p.string, fret: CHORDS[cur].frets[6 - p.string], cls: !done && i < step ? 'ok' : '' })), 4);
+  $('pattern').lastChild.style.left = `${(at + 0.5) * 25}%`;
+  drawDiagram(null, pattern[at].string);
+}
+// One bar of tablature: string 1 on top, the number is the fret
+function tabHtml(notes, n) {
+  return notes.map(o => `<b class="${o.cls || ''}" style="left:${(o.i + 0.5) / n * 100}%;top:${(o.string - 0.5) / 6 * 100}%">${o.fret}</b>`).join('');
+}
+function pickFrame(now, g) {
+  ear.push(g.x, g.sr, now);
+  const e = picker.push(g.x, g.sr, now, pattern[step].midi, ear.level);
+  if (!e) return;
+  const c = CHORDS[cur], want = pattern[step];
+  if (DEBUG) { $('debug').style.display = 'block'; $('dbg-txt').textContent = `wanted ${want.midi}, strongest ${e.midi} (${e.gain.toFixed(2)}) ${e.hit ? 'hit' : 'other'}\n` + $('dbg-txt').textContent.split('\n').slice(0, 12).join('\n'); $('dbg-txt').style.whiteSpace = 'pre'; }
+  // Something was plucked, unclear what, and then came the string after it: the student moved on, so do we.
+  // (Without a pluck in between, the string was really skipped.)
+  if (!e.hit && step && step < 3 && !blamed && lastPluck !== null && e.midi === pattern[step + 1].midi && ear.hits.some(h => h.t > lastPluck + 35 && h.t < e.t - 165)) { step++; e.hit = true; }
+  if (e.hit) {
+    step++; lastPluck = e.t; blamed = false;
+    if (step < 4) { drawPattern(); say('עכשיו מיתר ' + pattern[step].string, 'ok'); return; }
+    good++; tries++; drawPattern(true);
+    say(slips ? 'סיימת את הפריטה!' : 'מצוין! פריטה נקייה', 'ok', 'אפשר להמשיך ישר לסיבוב הבא, מהבס.');
+    $('score').textContent = `${good} סיבובים`;
+    step = 0; slips = 0;
+    return;
+  }
+  if (e.gain < 0.3) return;                                       // too faint to blame the student
+  if (step === 0 && e.midi === pattern[3].midi) return;           // the last string, still settling
+  if (e.unsure || (step === 0 && [12, 19, 24, 28, 31].includes(e.midi - want.midi))) { say('פרוט שוב את מיתר ' + want.string); return; }
+  slips++; blamed = true;
+  const open = c.midi.findIndex((m, i) => m !== null && OPEN[i] === e.midi && m !== e.midi), at = c.midi.indexOf(e.midi);
+  if (at < 0 && 6 - open === want.string) say('מיתר ' + want.string + ' נשמע פתוח', 'bad', 'לחץ עליו בסריג ' + c.frets[open] + ' ופרוט שוב.');
+  else say('לא שמעתי את מיתר ' + want.string, 'bad', (at >= 0 ? 'שמעתי את מיתר ' + (6 - at) + '. ' : '') + 'פרוט שוב את מיתר ' + want.string + '.');
+  drawPattern();
+}
+
+// ═══ Strumming patterns and picking with the metronome ═══
+// A bar is 8 eighth notes. D/U: strum down/up (what is heard is when, not the direction);
+// for picking, b is the chord's bass string and 3, 2, 1 are strings.
+const PATTERNS = {
+  strum: [
+    { label: '↓ ↓ ↓ ↓', s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D' } },
+    { label: '↓ ↓↑ ↓ ↓↑', s: { 0: 'D', 2: 'D', 3: 'U', 4: 'D', 6: 'D', 7: 'U' } },
+    { label: '↓ ↓↑ ↑↓↑', s: { 0: 'D', 2: 'D', 3: 'U', 5: 'U', 6: 'D', 7: 'U' } }
+  ],
+  pick: [
+    { label: 'בס 3 2 1, פעם בתיבה', s: { 0: 'b', 2: 3, 4: 2, 6: 1 } },
+    { label: 'בס 3 2 1, פעמיים', s: { 0: 'b', 1: 3, 2: 2, 3: 1, 4: 'b', 5: 3, 6: 2, 7: 1 } }
+  ]
+};
+const chosen = { strum: 0, pick: 0 };
+if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
+let metro = URLP.get('metro') === '1';
+const isGroove = () => mode === 'strum' || (mode === 'pick' && metro), isRun = () => mode === 'rhythm' || isGroove();
+const pat = () => PATTERNS[mode][chosen[mode]], barLen = () => isGroove() ? 4 : len;
+const stringIn = (k, w) => w === 'b' ? CHORDS[k].midi.findIndex(m => m !== null) : 6 - w;      // index from string 6
+const COUNT = ['1', 'ו', '2', 'ו', '3', 'ו', '4', 'ו'];
+
+function grooveTick(ctx, t, accent) {                          // high and short, above what is listened to as guitar
+  const n = Math.floor(ctx.sampleRate * 0.03), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 5));
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = accent ? 1 : 0.6;
+  let at = s;
+  for (let k = 0; k < 2; k++) { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = accent ? 4500 : 5500; at.connect(hp); at = hp; }
+  at.connect(g); g.connect(ctx.destination); s.start(t);
+}
+
+function setupGroove(R) {
+  const e = R.beat / 2, keys = Object.keys(pat().s).map(Number);
+  R.slots = []; R.strikes = []; R.finder = new OnsetFinder();
+  const gap = Math.min(...keys.map((s, i) => (i + 1 < keys.length ? keys[i + 1] : 8 + keys[0]) - s)) * e;
+  R.reach = Math.min(250, gap * 0.5); R.tol = Math.min(ON_TIME_MS, gap * 0.35);
+  for (let b = 0; b < BARS; b++) for (const s of keys) {
+    const k = seqAt(b), w = pat().s[s], o = { bar: b, s, w, off: (b * 8 + s) * e, mark: null };
+    if (mode === 'pick') {
+      o.string = 6 - stringIn(k, w);
+      o.pluck = new PluckSlot([...new Set(CHORDS[k].midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))], CHORDS[k].midi[6 - o.string], 0, w === 'b');
+    }
+    R.slots.push(o);
+  }
+  R.chords = Array(BARS).fill(mode === 'pick' ? 'ok' : null); R.bar0 = 0; R.cand = null;
+}
+const slotAt = (R, o) => R.t0 + R.lag + o.off;
+
+function grooveFrame(now, g, lv) {
+  const R = run, eighth = Math.floor((now - R.t0) / (R.beat / 2));
+  R.eighth = eighth;
+  R.finder.push(g.x, g.sr, now); R.strikes = R.finder.hits.map(h => h.t - (mode === 'pick' ? 50 : 70));
+  for (const o of R.slots) if (o.pluck && !o.mark) { o.pluck.at = slotAt(R, o); o.pluck.push(g.x, g.sr, now, R.finder.level); }
+  if (!R.lagDone) return;
+
+  // timing, and for picking the string
+  const wait = mode === 'pick' ? SLOT_TO + 10 : R.reach + 160, due = R.slots.filter(o => !o.mark && now > slotAt(R, o) + wait);
+  if (due.length) {
+    const { got } = matchStrikes(R.slots.map(o => slotAt(R, o)), R.strikes, R.reach);
+    for (const o of due) {
+      const h = got[R.slots.indexOf(o)], d = h === null ? null : h - slotAt(R, o);
+      o.d = d; o.mark = d === null ? 'miss' : Math.abs(d) <= R.tol ? 'ok' : d < 0 ? 'early' : 'late';
+      if (o.pluck) {
+        const v = o.pluck.verdict(h); o.pluck = null; o.heard = v.k;
+        // heard something, but not clearly which string: never blamed on the student
+        if (v.k === 'hit' && d === null) o.mark = 'ok';
+        if (v.k === 'other') { o.mark = 'wrong'; o.midi = v.midi; }
+      }
+      R.log.push(`${o.bar + 1}.${COUNT[o.s] === 'ו' ? (o.s >> 1) + 1 + '+' : COUNT[o.s]} ${seqAt(o.bar)} ${o.string || o.w} ${o.mark} ${d === null ? '' : Math.round(d) + 'ms'} ${o.heard || ''}${o.midi ? ' ' + o.midi : ''}`);
+    }
+    tileBars();
+  }
+  if (mode === 'strum') grooveChord(now, g, lv);
+  if (R.slots.every(o => o.mark) && R.chords.every(c => c)) finishGroove();
+}
+
+// The chord itself, once per bar, from the half second after the bar's first strum
+function grooveChord(now, g, lv) {
+  const R = run, b = R.bar0; if (b >= BARS) return;
+  const at = R.t0 + R.lag + b * R.bar;
+  if (!R.cand) {
+    const t = R.strikes.find(s => s > at - R.reach && s < at + R.bar - R.reach);
+    if (t !== undefined) R.cand = { t, n: 0, sum: null, spec: null };
+    else if (now > at + R.bar) { R.chords[b] = 'miss'; R.bar0++; tileBars(); }
+    return;
+  }
+  const c = R.cand; if (now < c.t + ENG_N / g.sr * 1000 + 60 + c.n * 150) return;
+  const done = v => { R.chords[b] = v; R.bar0++; R.cand = null; tileBars(); };
+  if (lv < 0.0025) { done('miss'); return; }
+  const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
+  c.sum = a.h.map((v, i) => v / top + (c.sum ? c.sum[i] : 0)); c.spec = a.v.map((v, i) => v / vt + (c.spec ? c.spec[i] : 0));
+  if (++c.n < 2) return;
+  const r = judgeAfter(c, b);
+  R.log.push(`${b + 1} ${seqAt(b)} chord ${r.ok ? 'ok' : 'missing[' + r.missing.map(p => EN[p]) + '] extra[' + r.stray.map(p => EN[p]) + ']'}`);
+  done(r.ok ? 'ok' : 'wrong');
+}
+
+function tileBars() {
+  const R = run;
+  for (let b = 0; b < BARS; b++) {
+    const S = R.slots.filter(o => o.bar === b);
+    if (!R.chords[b] || !S.every(o => o.mark)) continue;
+    const ok = S.filter(o => o.mark === 'ok').length;
+    marks[b] = R.chords[b] === 'wrong' || S.some(o => o.mark === 'wrong') ? 'wrong' : S.every(o => o.mark === 'miss') ? 'miss' : ok === S.length ? 'ok' : 'late';
+    R.tile[b] = marks[b] === 'ok' ? '✓' : marks[b] === 'miss' ? 'חסר' : R.chords[b] === 'wrong' ? '✗' : `${ok}/${S.length}`;
+  }
+  drawTiles(Math.floor(R.eighth / 8));
+}
+// One bar of the pattern. No right/wrong colours here: they come half a second late, and look like a second, wrong beat.
+// The result of each bar is in the tiles below. cells: how many boxes; step: beats per box
+function laneSpec() {
+  if (!isGroove()) return { p: { 0: 'D' }, cells: Array.from({ length: len }, (_, i) => i * 2), step: 1 };
+  const p = pat().s, half = Object.keys(p).some(x => x % 2);
+  return { p, cells: half ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6], step: half ? 0.5 : 1 };
+}
+function drawLane() {
+  const { p, cells } = laneSpec(), b = run ? run.laneBar : 0, k = seqAt(b), tab = mode === 'pick' && isGroove();
+  $('lane').className = tab ? 'tab' : '';
+  if (tab) { $('lane').innerHTML = tabHtml(cells.map((c, i) => ({ i, string: 6 - stringIn(k, p[c]), fret: CHORDS[k].frets[stringIn(k, p[c])] })), cells.length); return; }
+  $('lane').style.gridTemplateColumns = `repeat(${cells.length}, 1fr)`;
+  $('lane').innerHTML = cells.map(c => {
+    const w = p[c];
+    const txt = w === undefined ? '·' : w === 'D' ? '↓' : '↑';
+    return `<div class="${w === undefined ? 'rest' : ''}"><b>${txt}</b><span>${COUNT[c]}</span></div>`;
+  }).join('');
+}
+
+// The line glides over the bar and is at the middle of a box exactly when its click is heard.
+// It follows the sound's own clock: the time of the sample leaving the speaker now, not the one being prepared.
+function beatZero(R) {                                         // when beat 0 is heard, in performance.now() time
+  const c = R.ctx, now = performance.now(), o = c.getOutputTimestamp ? c.getOutputTimestamp() : null;
+  const live = o && o.performanceTime > 0 && o.contextTime > 0 && Math.abs(now - o.performanceTime) < 1000;
+  const z = live ? o.performanceTime + (R.a0 - o.contextTime) * 1000 : now + (R.a0 - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000;
+  return R.seen = R.seen === null || Math.abs(z - R.seen) > 80 ? z : R.seen + (z - R.seen) * 0.05;      // the clock reading trembles a little
+}
+function sweepAt(q) {                                          // q: beats since beat 0
+  const R = run, { p, cells, step } = laneSpec(), n = cells.length, u = q / step, bar = Math.floor((u + 0.5) / n);
+  const show = Math.max(0, Math.min(BARS - 1, bar)), at = u - bar * n, box = cells[Math.min(n - 1, Math.max(0, Math.round(at)))];
+  if (show !== R.laneBar) { R.laneBar = show; drawLane(); }
+  const gap = mode === 'pick' ? 0 : 5, pitch = ($('track').clientWidth + gap) / n;
+  $('head').style.transform = `translateX(${(at * pitch + (pitch - gap) / 2).toFixed(2)}px)`;
+  $('head').classList.toggle('count', bar < 0);
+  $('head').style.visibility = bar >= BARS ? 'hidden' : '';
+  // the string to pluck, gold on the diagram of the chord that is showing
+  if (mode === 'pick' && bar >= 0 && bar < BARS && p[box] !== undefined && R.gold !== bar * 8 + box && Math.floor(q / 4) === bar) {
+    R.gold = bar * 8 + box; $('now-svg').innerHTML = diagramSvg(seqAt(bar), null, 6 - stringIn(seqAt(bar), p[box]));
+  }
+}
+function sweep() {
+  if (!run) return;
+  sweepAt((performance.now() - beatZero(run)) / run.beat);
+  requestAnimationFrame(sweep);
+}
+
+function finishGroove() {
+  const R = run, S = R.slots, { extra } = matchStrikes(S.map(o => slotAt(R, o)), R.strikes, R.reach);
+  const extras = extra.filter(t => t > R.t0 + R.lag && t < R.t0 + R.lag + BARS * R.bar - R.reach).length;
+  stopRun(); drawRhythm(0, -1); drawLane();
+  drawReport(R);
+  const n = S.length, count = m => S.filter(o => o.mark === m).length, ok = count('ok'), tips = [];
+  if (DEBUG) { $('debug').style.display = 'block'; $('dbg-txt').style.whiteSpace = 'pre'; $('dbg-txt').textContent = `lag ${Math.round(R.lag)} ms, ${bpm} bpm, extra ${extras}\n` + R.log.join('\n'); }
+  if (count('miss') === n) { say('לא שמעתי את הגיטרה', 'bad', 'התקרב למיקרופון, ונסה קודם "אקורד אחד" כדי לבדוק שהוא שומע אותך.'); return; }
+  // what went wrong most: a place in the bar (strumming) or a string (picking)
+  const fails = {};
+  S.forEach(o => { if (o.mark === 'miss' || o.mark === 'wrong') { const key = mode === 'pick' ? (o.w === 'b' ? 'הבס' : 'מיתר ' + o.w) : `ה${o.w === 'D' ? 'למטה' : 'למעלה'} ${o.s % 2 ? 'אחרי' : 'על'} פעימה ${(o.s >> 1) + 1}`; fails[key] = (fails[key] || 0) + 1; } });
+  const worst = Object.entries(fails).sort((a, b) => b[1] - a[1])[0];
+  const badBar = R.chords.map((c, i) => c === 'wrong' && i ? `${seqAt(i - 1)} ל-${seqAt(i)}` : null).filter(Boolean);
+  if (mode === 'strum') { const c = R.chords.filter(x => x === 'ok').length; tips.push(c === BARS ? 'כל האקורדים נשמעו נכון.' : `${c} מתוך ${BARS} אקורדים נשמעו נכון.`); }
+  else { const off = count('early') + count('late'); tips.push(off ? `${off === 1 ? 'אחד' : off} מהם לא בדיוק על הקליק.` : 'התזמון מדויק.'); }
+  if (badBar.length && badBar.length < 5) tips.push(`שווה לתרגל לאט את המעבר מ-${badBar[0]}.`);
+  if (worst && worst[1] > 1) tips.push(`מה שהכי התפספס: ${worst[0]}.`);
+  if (extras > 2) tips.push(`שמעתי גם ${extras} פריטות שלא שייכות למקצב.`);
+  const ds = S.filter(o => o.d !== null && o.d !== undefined).map(o => o.d).sort((a, b) => a - b), med = ds[ds.length >> 1];
+  if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
+  if (med < -45) tips.push('אתה נוטה לפרוט קצת לפני הקליק.');
+  if (ok === n && !badBar.length) tips.push(bpm < 90 ? 'אפשר לעלות במהירות.' : chosen[mode] + 1 < PATTERNS[mode].length ? 'אפשר לעבור למקצב הבא.' : 'אפשר לעבור לסדרה הבאה.');
+  const good = mode === 'pick' ? n - count('miss') - count('wrong') : ok;
+  say(mode === 'pick' ? `${good} מתוך ${n} מיתרים נכונים` : `${good} מתוך ${n} פריטות בזמן`, good >= n * 0.75 ? 'ok' : '', tips.join(' '));
+}
+
+// Every note of the run: what was asked, and what was heard
+function heardName(k, midi) {
+  const i = CHORDS[k].midi.indexOf(midi); if (i >= 0) return `נשמע מיתר ${6 - i}`;
+  const o = OPEN.indexOf(midi); return o >= 0 ? `מיתר ${6 - o} פתוח` : 'צליל אחר';
+}
+function drawReport(R) {
+  const keys = Object.keys(pat().s).map(Number), ms = o => Math.abs(Math.round(o.d / 10) * 10);
+  const cell = o => `<td class="${o.mark}">${o.mark === 'ok' ? (o.heard === 'unclear' ? '✓<br>לא ברור' : '✓') : o.mark === 'miss' ? 'לא נשמע' : o.mark === 'wrong' ? heardName(seqAt(o.bar), o.midi) : `${o.mark === 'early' ? 'מוקדם' : 'מאוחר'}<br>${ms(o)}`}</td>`;
+  const head = keys.map(s => { const w = pat().s[s]; return `<th>${w === 'b' ? 'בס' : w === 'D' ? '↓' : w === 'U' ? '↑' : w}</th>`; }).join('');
+  const rows = Array.from({ length: BARS }, (_, b) => `<tr><th class="${R.chords[b] === 'wrong' ? 'wrong' : ''}">${seqAt(b)}${R.chords[b] === 'wrong' ? ' ✗' : ''}</th>${R.slots.filter(o => o.bar === b).map(cell).join('')}</tr>`).join('');
+  $('report').innerHTML = `<h3>מה קרה בכל ${mode === 'pick' ? 'מיתר' : 'פריטה'}</h3><div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div>
+    <p>המספרים הם אלפיות שנייה לפני הקליק או אחריו.${mode === 'pick' ? ' "לא ברור": נשמעה פריטה בזמן, אבל לא בטוח באיזה מיתר.' : ''}</p>` +
+    (R.rec && R.rec.n ? '<button class="chip" id="save">💾 שמור את ההקלטה לבדיקה</button>' : '');
+  $('report').style.display = 'block';
+  if ($('save')) $('save').onclick = () => saveTake(R);
+}
+function clearReport() { $('report').style.display = 'none'; $('report').innerHTML = ''; }
+
+// On this computer only (not for students): the last run's sound and judgement, to find out why something was misheard.
+// Nothing is sent anywhere; the button saves a file.
+const CAN_SAVE = ['localhost', '127.0.0.1'].includes(location.hostname);
+function startTake(R) {
+  if (!CAN_SAVE) return;
+  const node = audioCtx.createScriptProcessor(4096, 1, 1), src = audioCtx.createMediaStreamSource(stream), rec = R.rec = { parts: [], n: 0, sr: audioCtx.sampleRate, end: 0 };
+  node.onaudioprocess = e => { const x = e.inputBuffer.getChannelData(0), o = new Int16Array(x.length); for (let i = 0; i < x.length; i++) o[i] = Math.max(-1, Math.min(1, x[i])) * 32767; rec.parts.push(o); rec.n += o.length; rec.end = performance.now(); };
+  src.connect(node); node.connect(audioCtx.destination);          // its output stays silent
+}
+function saveTake(R) {
+  const info = new TextEncoder().encode(JSON.stringify({ mode, pattern: chosen[mode], bpm, seq, t0: R.t0, lag: R.lag, beat: R.beat, end: R.rec.end, strikes: R.strikes, level: R.finder.level, chords: R.chords, log: R.log,
+    slots: R.slots.map(o => ({ bar: o.bar, s: o.s, w: o.w, string: o.string, off: o.off, mark: o.mark, d: o.d, heard: o.heard, midi: o.midi })) }));
+  const pad = info.length % 2, size = 44 + R.rec.n * 2 + 8 + info.length + pad, v = new DataView(new ArrayBuffer(44)), str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, size - 8, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, R.rec.sr, true); v.setUint32(28, R.rec.sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, R.rec.n * 2, true);
+  const h = new DataView(new ArrayBuffer(8)); [...'slog'].forEach((c, i) => h.setUint8(i, c.charCodeAt(0))); h.setUint32(4, info.length, true);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v, ...R.rec.parts, h, info, new Uint8Array(pad)], { type: 'audio/wav' }));
+  a.download = `chords-${mode}-${bpm}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+// Two bars of the pattern, so the student hears it first
+let demo = null;
+function stopDemo() { if (demo) { demo.close(); demo = null; $('hear').textContent = '🔊 השמע את המקצב'; } }
+function playGroove() {
+  if (demo) { stopDemo(); return; }
+  const ctx = demo = new (window.AudioContext || window.webkitAudioContext)(), e = 30 / bpm, t0 = ctx.currentTime + 0.3, ring = [];
+  $('hear').textContent = '■ עצור';
+  const bufs = {};
+  const pluck = (i, m, t, vol) => {
+    if (!bufs[m]) { const b = bufs[m] = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2.4), ctx.sampleRate); pluckWave(b.getChannelData(0), ctx.sampleRate, m, 0); }
+    if (ring[i]) ring[i].gain.setTargetAtTime(0, t, 0.008);
+    const s = ctx.createBufferSource(), g = ring[i] = ctx.createGain(); g.gain.value = vol; s.buffer = bufs[m]; s.connect(g); g.connect(ctx.destination); s.start(t);
+  };
+  for (let b = 0; b < 2; b++) {
+    const k = seqAt(b), M = CHORDS[k].midi;
+    for (let q = 0; q < 4; q++) grooveTick(ctx, t0 + (b * 8 + q * 2) * e, q === 0);
+    for (const [s, w] of Object.entries(pat().s)) {
+      const t = t0 + (b * 8 + +s) * e, on = M.map((m, i) => i).filter(i => M[i] !== null);
+      if (w === 'D') on.forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.8));
+      else if (w === 'U') on.reverse().slice(0, 4).forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.55));
+      else pluck(stringIn(k, w), M[stringIn(k, w)], t, 1.2);
+    }
+  }
+  setTimeout(() => { if (demo === ctx) stopDemo(); }, (0.3 + 16 * e + 1.2) * 1000);
+}
+
+function openGroove() {
+  $('patterns').innerHTML = PATTERNS[mode].map((p, i) => `<button class="chip${i === chosen[mode] ? ' active' : ''}" data-i="${i}"><bdi${mode === 'strum' ? ' dir="ltr"' : ''}>${p.label}</bdi></button>`).join('');
+  $('patterns').querySelectorAll('.chip').forEach(b => b.onclick = () => { stopRun(); stopDemo(); marks = []; chosen[mode] = +b.dataset.i; openRhythm(); });
+}
+
+// ═══ Example sound: plucked strings (Karplus-Strong) ═══
+let outCtx = null;
+function pluckWave(d, sr, m, from) {
+  const N = Math.round(sr / (440 * Math.pow(2, (m - 69) / 12)) - 0.5), ring = new Float32Array(N);
+  let prev = 0; for (let k = 0; k < N; k++) ring[k] = prev = prev * 0.5 + (Math.random() - 0.5);
+  for (let t = Math.floor(from), k = 0; t < d.length; t++, k = (k + 1) % N) {
+    d[t] += ring[k] * 0.28 * Math.min(1, (d.length - t) / (sr * 0.3)); ring[k] = 0.498 * (ring[k] + ring[(k + 1) % N]);
+  }
+}
+function playChord() {
+  if (!outCtx) outCtx = new (window.AudioContext || window.webkitAudioContext)();
+  outCtx.resume();
+  pending = null; deafUntil = performance.now() + 3000;          // do not judge our own sound
+  const sr = outCtx.sampleRate, buf = outCtx.createBuffer(1, Math.floor(sr * 2.6), sr), d = buf.getChannelData(0);
+  CHORDS[cur].midi.filter(m => m !== null).forEach((m, i) => pluckWave(d, sr, m, i * sr * 0.035));
+  const s = outCtx.createBufferSource(); s.buffer = buf; s.connect(outCtx.destination); s.start();
+}
+
+function showDebug(r, off) {
+  $('debug').style.display = 'block';
+  $('debug').querySelector('.bars').innerHTML = [...r.pc].map((v, p) => `<div class="${CHORDS[cur].pcs.has(p) ? 'in' : ''}" style="height:${Math.round(v * 100)}%"></div>`).join('');
+  $('debug').querySelector('.lbl').innerHTML = EN.map(n => `<span>${n}</span>`).join('');
+  $('dbg-txt').textContent = `${cur}: missing [${r.missing.map(p => EN[p])}] extra [${r.stray.map(p => EN[p])}] tuning ${Math.round(off * 100)} cents`;
+}
+
+// ═══ Start ═══
+if (URLP.get('embed') === '1') document.body.classList.add('embed');
+SET.forEach(k => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = k; b.onclick = () => chipTap(k); $('chords').append(b); });
+function setMode(m) {
+  if (run || isRun()) stopRun();
+  stopDemo();
+  mode = m; good = tries = 0; marks = []; showScore(); setChord(cur);
+  document.querySelectorAll('#modes .chip').forEach(o => o.classList.toggle('active', o.dataset.mode === m));
+  document.querySelectorAll('#pickhow .chip').forEach(o => o.classList.toggle('active', (o.dataset.metro === '1') === metro));
+  document.body.classList.toggle('rhythm', isRun());
+  document.body.classList.toggle('groove', isGroove());
+  document.body.classList.toggle('pick', m === 'pick');
+  $('go').style.display = isRun() ? '' : 'none';
+  // in rhythm the message and the button sit above the diagrams, so a phone shows them without scrolling
+  if (isRun()) { $('board').before($('live'), $('go')); openRhythm(); } else $('rhythm').after($('live'));
+  if (m === 'pick' && !metro) startPattern();
+}
+document.querySelectorAll('#modes .chip').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+if (!SEQS.length) { metro = false; $('pickhow').remove(); document.querySelectorAll('[data-mode=rhythm], [data-mode=strum]').forEach(b => b.remove()); }
+else {
+  $('seq').innerHTML = SEQS.map((q, i) => `<option value="${i}">${q.join(' → ')}</option>`).join('');
+  $('seq').onchange = e => { stopRun(); stopDemo(); marks = []; seq = SEQS[e.target.value]; openRhythm(); };
+  chipGroup('speeds', 'bpm', () => bpm, v => bpm = +v);
+  chipGroup('lens', 'len', () => len, v => len = +v);
+}
+$('go').onclick = () => { if (run) { stopRun(); marks = []; openRhythm(); } else startRun(); };
+$('mic').onclick = () => { if (listening) { stopMic(); say(''); } else startMic(); };
+$('play').onclick = playChord;
+$('hear').onclick = playGroove;
+document.querySelectorAll('#pickhow .chip').forEach(b => b.onclick = () => { const on = b.dataset.metro === '1'; stopRun(); metro = on; setMode('pick'); });
+const first = URLP.get('mode');
+setMode(first === 'pick' || (SEQS.length && (first === 'rhythm' || first === 'strum')) ? first : 'one');
+</script>
+</body>
+</html>
