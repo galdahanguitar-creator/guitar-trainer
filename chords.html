@@ -316,8 +316,11 @@ function judgeChord(h, pcs, spec, midi) {
     }
     return f;
   }) : null;
+  // A chord note that is only ever an overtone of a lower note of the chord (B7: the high F# is the 3rd partial of the B on string 5)
+  // cannot be told apart from that overtone: it is never counted as missing.
+  const hidden = p => midi && midi.some(m => m !== null && m % 12 === p) && midi.every(m => m === null || m % 12 !== p || midi.some(b => b !== null && [12, 19, 24, 28, 31].includes(m - b)));
   const missing = [], stray = [];
-  pc.forEach((v, p) => { if (pcs.has(p)) { if (spec ? own[p] < OWN_IN || (v < NEED && !heardItself(p, spec, midi)) : v < NEED) missing.push(p); } else if (v > STRAY && (!spec || own[p] > OWN_OUT)) stray.push(p); });
+  pc.forEach((v, p) => { if (pcs.has(p)) { if (hidden(p)) return; if (spec ? own[p] < OWN_IN || (v < NEED && !heardItself(p, spec, midi)) : v < NEED) missing.push(p); } else if (v > STRAY && (!spec || own[p] > OWN_OUT)) stray.push(p); });
   stray.sort((x, y) => pc[y] - pc[x]);
   return { ok: !missing.length && !stray.length, missing, stray, pc };
 }
