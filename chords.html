@@ -491,6 +491,9 @@ const CHORDS = {
   A:  { he: 'לה מז\'ור',  frets: 'x02220', fingers: '001230' },
   D:  { he: 'רה מז\'ור',  frets: 'xx0232', fingers: '000132' },
   Dm: { he: 'רה מינור',  frets: 'xx0231', fingers: '000231' },
+  G7: { he: 'סול 7', frets: '320001', fingers: '320001' },
+  C7: { he: 'דו 7', frets: 'x32310', fingers: '032410' },
+  D7: { he: 'רה 7', frets: 'xx0212', fingers: '000213' },
   B7: { he: 'סי 7', frets: 'x21202', fingers: '021304' },
   Fmaj7: { he: 'פה מז\'ור 7', frets: 'xx3210', fingers: '003210' },
   F: { he: 'פה מז\'ור', frets: '133211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' },
@@ -1089,6 +1092,11 @@ EX.s1 = { s: { 0: 'D', 2: 'D', 4: 'D', 5: 'U', 6: 'D' }, how: 'רבע, רבע, �
 // "אני ואתה": ↓ ↓ ↓↑ ↓↑ in each bar, and one last strum that rings to the end
 const SONG_VE = { 0: 'D', 2: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' };
 EX.ve = bars('השיר כולו: ↓ ↓ ↓↑ ↓↑ בכל תיבה. בתיבה 8 מחליפים ל-D באמצע התיבה, על 3. בסוף פריטה אחת שמצלצלת.', ...Array(19).fill(SONG_VE), { 0: 'D' });
+// "Imagine": quarters, with two chords in some bars (Fmaj7_Am); a part ends on a long last chord
+const Q4 = { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, LONG = { 0: 'D' };
+EX.im2 = bars('לפני הפזמון: פריטה למטה בכל פעימה, ובתיבות עם שני אקורדים מחליפים על 3. בתיבה האחרונה פריטה אחת שמצלצלת.', Q4, Q4, Q4, LONG);
+EX.im3 = bars('הפזמון: פריטה למטה בכל פעימה, ומחליפים אקורד על 3. שלוש פעמים, ואז הסיום.', ...Array(7).fill(Q4), LONG);
+EX.im4 = bars('כל השיר: בית (4 פעמים), לפני הפזמון, ופזמון. פריטה למטה בכל פעימה.', ...Array(19).fill(Q4), LONG, ...Array(7).fill(Q4), LONG);
 EX.k1 = { s: { 0: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' }, how: 'פריטה ארוכה על 1, ואז ארבע שמיניות על 3 ועל 4.' };
 // Picking, one string at a time: b = the bass string of the bar
 EX.p321 = { pick: true, s: { 0: 'b', 2: 3, 4: 2, 6: 1 }, how: 'פריטה חופשית: בס, 3, 2, 1. מיתר אחד בכל פעימה.' };
