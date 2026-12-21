@@ -488,6 +488,7 @@ const CHORDS = {
   A:  { he: 'לה מז\'ור',  frets: 'x02220', fingers: '001230' },
   D:  { he: 'רה מז\'ור',  frets: 'xx0232', fingers: '000132' },
   Dm: { he: 'רה מינור',  frets: 'xx0231', fingers: '000231' },
+  Fmaj7: { he: 'פה מז\'ור 7', frets: 'xx3210', fingers: '003210' },
   F: { he: 'פה מז\'ור', frets: '133211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' },
   // open strings, for picking exercises without a chord; named after the bass string
   o6: { he: 'מיתרים פתוחים', label: 'בס 6', frets: '0xx000', open: true },
@@ -675,8 +676,10 @@ function listen() {
 // BARS: how many are played. ROW: how many are written. In a lesson the row has a repeat sign, as on the printed page
 let BARS = 8, ROW = 8, TIMES = 1;
 // ?meter=6: a lesson in 6/8. The bar has 6 beats, the metronome clicks eighth notes, and the count-in is one bar of 6
-const METER = URLP.get('meter') === '6' && URLP.get('ex') ? 6 : 4, ASKED_SPEEDS = (URLP.get('speeds') || '').split(',').map(Number).filter(v => v >= 40 && v <= 220),      // ?speeds=60,80,100
-  SPEEDS = ASKED_SPEEDS.length === 3 ? ASKED_SPEEDS : METER === 6 ? [70, 90, 110] : [50, 70, 90];
+// An exercise can have its own meter (EX.p6 is in 6/8 inside a 4/4 lesson): openExercise sets METER and SPEEDS for it
+const BASE_METER = URLP.get('meter') === '6' && URLP.get('ex') ? 6 : 4, ASKED_SPEEDS = (URLP.get('speeds') || '').split(',').map(Number).filter(v => v >= 40 && v <= 220),      // ?speeds=60,80,100
+  speedsFor = m => ASKED_SPEEDS.length === 3 ? ASKED_SPEEDS : m === 6 ? [70, 90, 110] : [50, 70, 90];
+let METER = BASE_METER, SPEEDS = speedsFor(METER);
 const ON_TIME_MS = 130, RING = 0.85;
 const SEQS = [['Em', 'Am'], ['Am', 'C'], ['C', 'G'], ['G', 'Em'], ['E', 'A'], ['A', 'D'], ['Am', 'Dm'], ['Am', 'E'], ['G', 'D'],
   ['C', 'Am', 'Em', 'G'], ['G', 'D', 'Em', 'C'], ['A', 'D', 'A', 'E'], ['Am', 'Dm', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']].filter(q => q.every(k => SET.includes(k)));
@@ -1081,14 +1084,18 @@ EX.p321 = { pick: true, s: { 0: 'b', 2: 3, 4: 2, 6: 1 }, how: 'פריטה חופ
 EX.p123 = { pick: true, s: { 0: 'b', 2: 1, 4: 2, 6: 3 }, how: 'פריטה חופשית: בס, 1, 2, 3. מיתר אחד בכל פעימה.' };
 EX.p312 = { pick: true, s: { 0: 'b', 2: 3, 4: 1, 6: 2 }, how: 'פריטה חופשית: בס, 3, 1, 2. מיתר אחד בכל פעימה.' };
 EX.p8 = { pick: true, s: { 0: 'b', 1: 3, 2: 2, 3: 1 }, how: 'פריטה חופשית בשמיניות: בס, 3, 2, 1, ואז נותנים לאקורד לצלצל עד סוף התיבה.' };
+// 6/8: the metronome clicks the six eighth notes, so one string per click (s counts half clicks)
+EX.p6 = { pick: true, meter: 6, s: { 0: 'b', 2: 3, 4: 2, 6: 1, 8: 2, 10: 3 }, how: 'משקל 6/8: סופרים עד 6 בכל תיבה. בס, 3, 2, 1, 2, 3: מיתר אחד בכל קליק, ונותנים למיתרים לצלצל.' };
 if (METER === 6) {
   EX[1].how = 'משקל 6/8: סופרים עד 6 בכל תיבה. ' + EX[1].how;
   EX[2] = { s: { 0: 'D', 6: 'D' }, how: 'משקל 6/8: סופרים עד 6 בכל תיבה. שתי פריטות למטה: על 1 ועל 4.' };
   for (const k of Object.keys(EX)) if (k > 2 || k.length > 1) delete EX[k];
 }
-const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').map(x => { const [n, own] = x.split(':'), q = (own || '').split('-').filter(LESSON_OK); return { n, seq: q.length > 1 ? q : askedSeq }; }).filter(x => EX[x.n]) : [];
+// an exercise with chords of its own that are a whole song (8 bars or more) is played once
+const LESSON = askedSeq.length > 1 ? (URLP.get('ex') || '').split(',').map(x => { const [n, own] = x.split(':'), q = (own || '').split('-').filter(LESSON_OK); return { n, seq: q.length > 1 ? q : askedSeq, times: q.length >= 8 ? 1 : 0 }; }).filter(x => EX[x.n]) : [];
 const setRow = q => { seq = q; ROW = Math.ceil(4 / q.length) * q.length; BARS = ROW * TIMES; };
-if (LESSON.length) { TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2)); setRow(askedSeq); PATTERNS.pick = PATTERNS.strum = LESSON.map((x, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[x.n] })); document.body.classList.add('lesson'); }
+const LESSON_TIMES = Math.max(1, Math.min(8, parseInt(URLP.get('times')) || 2));
+if (LESSON.length) { TIMES = LESSON_TIMES; setRow(askedSeq); PATTERNS.pick = PATTERNS.strum = LESSON.map((x, i) => ({ label: 'תרגיל ' + (i + 1), ...EX[x.n] })); document.body.classList.add('lesson'); }
 const chosen = { strum: 0, pick: 0 };
 if (PATTERNS[URLP.get('mode')] && PATTERNS[URLP.get('mode')][URLP.get('pattern') - 1]) chosen[URLP.get('mode')] = URLP.get('pattern') - 1;
 let metro = URLP.get('metro') === '1';
@@ -1336,11 +1343,20 @@ function paintTabs() {
   $('tabs').querySelectorAll('.chip').forEach(b => b.onclick = () => openExercise(+b.dataset.i));
   $('next-ex').style.display = 'none'; $('go').classList.remove('again');
 }
+function setMeter(m) {
+  if (m === METER) return;
+  METER = m; SPEEDS = speedsFor(m); bpm = SPEEDS[0];
+  document.querySelectorAll('#speeds .chip').forEach((b, i) => { b.dataset.bpm = SPEEDS[i]; b.classList.toggle('active', i === 0); });
+  const box = document.querySelector('.bpm-box'); if (box) box.firstChild.textContent = m === 6 ? '♪ = ' : '♩ = ';
+  if ($('bpm-in')) $('bpm-in').value = bpm;
+}
 function openExercise(i) {
   if (listening) stopMic();
   if (i >= 0) { chosen.strum = chosen.pick = i; metro = true; }
   if (run) stopRun();
-  marks = []; setRow(i < 0 ? askedSeq : LESSON[i].seq);
+  marks = [];
+  if (LESSON.length) { TIMES = i >= 0 && LESSON[i].times || LESSON_TIMES; setMeter(i >= 0 && EX[LESSON[i].n].meter || BASE_METER); }
+  setRow(i < 0 ? askedSeq : LESSON[i].seq);
   setMode(i < 0 ? 'mix' : EX[LESSON[i].n].pick ? 'pick' : 'strum');
   if (i < 0) { seqStep = 0; mixSet.clear(); seq.forEach(k => mixSet.add(k)); setChord(seq[0]); paintTabs(); say('', '', 'פרוט כל אקורד פעם אחת, בלי קצב. כשהוא נשמע נקי, עוברים לבא.'); }
 }
