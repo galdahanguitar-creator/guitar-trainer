@@ -446,6 +446,10 @@ class OnsetFinder {
 
 // One expected pluck. It listens from before its moment until the sound has settled, so neighbours may overlap.
 const SLOT_FROM = 400, SLOT_TO = 470;
+// The notes a pluck is compared with: the chord's own, and the open strings under it.
+// With open strings only (o6, o5, o4) a wrong string is just another open string, so all six are compared:
+// a string the exercise does not use was otherwise "unclear", and so accepted.
+const candsOf = k => CHORDS[k].open ? OPEN.slice() : [...new Set(CHORDS[k].midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))];
 class PluckSlot {
   // bass: a laptop microphone hardly hears its fundamental, so its overtones are not proof of another string
   constructor(cands, want, at, bass) { this.want = want; this.bass = bass; this.at = at; this.det = new PickDetector(cands); this.ev = []; }
@@ -1002,7 +1006,7 @@ function startPattern() {
   const c = CHORDS[cur], bass = c.midi.findIndex(m => m !== null);
   pattern = [bass, 3, 4, 5].map(i => ({ midi: c.midi[i], string: 6 - i }));
   // listen for the chord's notes, and for the open sound of every string that should be pressed
-  picker = new PickDetector([...new Set(c.midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))]);
+  picker = new PickDetector(candsOf(cur));
   step = 0; slips = 0; ear = new OnsetFinder(); lastPluck = null; blamed = false; drawPattern();
   if (listening) say('התחל מהבס: מיתר ' + pattern[0].string);
 }
@@ -1111,7 +1115,7 @@ function setupGroove(R) {
     const k = seqAt(b), w = patAt(b)[s], o = { bar: b, s, w, off: (b * 2 * METER + s) * e, mark: null };
     if (mode === 'pick') {
       o.string = 6 - stringIn(k, w);
-      o.pluck = new PluckSlot([...new Set(CHORDS[k].midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))], CHORDS[k].midi[6 - o.string], 0, w === 'b');
+      o.pluck = new PluckSlot(candsOf(k), CHORDS[k].midi[6 - o.string], 0, w === 'b');
     }
     R.slots.push(o);
   }
