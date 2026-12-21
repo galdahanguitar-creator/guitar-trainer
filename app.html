@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>סול מקשיב לך: מאמן גיטרה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2C3E5D">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="סול">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Heebo', 'Segoe UI', Arial, sans-serif;
+    background: #ffffff; color: #1F2124; direction: rtl;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; cursor: pointer; }
+
+  /* ── Home: the list ── */
+  #home { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .brand img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+  .brand h1 { font-size: 1.55em; font-weight: 900; color: #2C3E5D; line-height: 1.15; }
+  .brand p { color: #4F5B6B; font-size: 0.92em; }
+
+  #install {
+    display: none; margin: 16px 0 4px; padding: 14px 16px; border-radius: 12px;
+    background: #F3F5F8; border: 1px solid #DDE3EB; color: #2C3E5D; font-size: 0.95em; line-height: 1.5;
+  }
+  #install b { font-weight: 700; }
+  #install .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  #install .go {
+    background: #2C3E5D; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; flex: none;
+  }
+  #install .x { background: none; border: 0; color: #767676; font-size: 1.3em; padding: 0 4px; flex: none; }
+
+  #search {
+    width: 100%; margin: 16px 0 6px; padding: 11px 14px; border-radius: 10px;
+    border: 1px solid #DDE3EB; font: inherit; font-size: 1em; background: #fff; color: #1F2124;
+  }
+  #search:focus { outline: 2px solid #C9A84C; border-color: #C9A84C; }
+
+  section { margin-top: 22px; }
+  section h2 {
+    font-size: 0.82em; font-weight: 700; color: #4F5B6B; letter-spacing: 0.4px;
+    padding-bottom: 6px; border-bottom: 2px solid #C9A84C; margin-bottom: 4px; display: inline-block;
+  }
+  .item {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: right;
+    padding: 13px 4px; background: none; border: 0; border-bottom: 1px solid #EEF1F5; color: #1F2124;
+  }
+  .item:active { background: #F3F5F8; }
+  .item .ic { width: 34px; height: 34px; border-radius: 9px; background: #F3F5F8; display: grid; place-items: center; font-size: 1.05em; flex: none; }
+  .item .tx { flex: 1; min-width: 0; }
+  .item .nm { font-weight: 700; color: #2C3E5D; font-size: 1.02em; }
+  .item .ds { color: #767676; font-size: 0.84em; }
+  .item .ar { color: #9AA5B4; font-size: 1.1em; flex: none; }
+  .empty { color: #767676; padding: 20px 4px; display: none; }
+  .foot { margin-top: 30px; color: #9AA5B4; font-size: 0.8em; text-align: center; }
+  .foot a { color: #4F5B6B; }
+
+  /* ── Player: one trainer full screen ── */
+  #player { display: none; position: fixed; inset: 0; flex-direction: column; background: #fff; }
+  body.playing #home { display: none; }
+  body.playing #player { display: flex; }
+  .bar {
+    display: flex; align-items: center; gap: 8px; flex: none;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: #2C3E5D; color: #fff;
+  }
+  .bar button { background: none; border: 0; color: #fff; padding: 6px 8px; border-radius: 8px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+  .bar button:active { background: rgba(255,255,255,0.12); }
+  .bar .title { flex: 1; text-align: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #frame { flex: 1; width: 100%; border: 0; display: block; padding-bottom: env(safe-area-inset-bottom); }
+  #toast {
+    position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    background: #2C3E5D; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.92em;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="home">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="">
+    <div>
+      <h1>סול מקשיב לך</h1>
+      <p>בוחרים תרגיל, מנגנים, והמאמן מקשיב ובודק.</p>
+    </div>
+  </div>
+
+  <div id="install"></div>
+
+  <input id="search" type="search" placeholder="חיפוש שיר או תרגיל" autocomplete="off">
+  <div id="list"></div>
+  <p class="empty" id="empty">לא נמצא. נסו מילה אחרת.</p>
+
+  <p class="foot"><a href="https://solima.co.il" target="_blank" rel="noopener">solima.co.il</a></p>
+</div>
+
+<div id="player">
+  <div class="bar">
+    <button id="back" aria-label="חזרה לרשימה">→ כל התרגילים</button>
+    <div class="title" id="ptitle"></div>
+    <button id="share" aria-label="שיתוף">שיתוף</button>
+  </div>
+  <iframe id="frame" title="מאמן גיטרה" allow="microphone; autoplay"></iframe>
+</div>
+<div id="toast"></div>
+
+<script>
+// Every exercise in the app. url = the trainer page and its settings (embed=1 is added).
+// id = what comes after # in a shared link (app.html#hatikva).
+const M = (songs) => 'index.html?stage=melody&' + (songs.includes(',') ? 'songs=' : 'song=') + songs;
+const C = (q) => 'chords.html?' + q;
+const GROUPS = [
+  { title: 'כלים', items: [
+    { id: 'tuner', ic: '🎚️', nm: 'טיונר', ds: 'כיוון ששת המיתרים', url: 'index.html?tuner=1' },
+    { id: 'neck',  ic: '🎯', nm: 'קריאת תווים על הצוואר', ds: 'בוחרים מיתרים, המאמן מראה תו ומקשיב', url: 'index.html' },
+  ]},
+  { title: 'תווים לפי מיתרים', items: [
+    { id: 'mi',  ic: '1', nm: 'מיתר מי', ds: '3 תרגילים', url: M('mi1,mi2,mi3') },
+    { id: 'si',  ic: '2', nm: 'מיתר סי', ds: '3 תרגילים', url: M('si1,si2,si3') },
+    { id: 'sol', ic: '3', nm: 'מיתר סול', ds: '2 תרגילים', url: M('sol1,sol2') },
+    { id: 're',  ic: '4', nm: 'מיתר רה', ds: '3 תרגילים', url: M('re1,re2,re3') },
+    { id: 'la',  ic: '5', nm: 'מיתר לה', ds: '3 תרגילים', url: M('la1,la2,la3') },
+    { id: 'mib', ic: '6', nm: 'מיתר מי נמוך', ds: '3 תרגילים', url: M('mib1,mib2,mib3') },
+  ]},
+  { title: 'קצב', items: [
+    { id: 'rq', ic: '🥁', nm: 'רבעים', ds: '3 תרגילים', url: M('rq1,rq2,rq3') },
+    { id: 'r8', ic: '🥁', nm: 'שמיניות והפסקות', ds: '3 תרגילים', url: M('r8a,r8b,r8c') },
+    { id: 'rt', ic: '🥁', nm: 'קשתות', ds: '3 תרגילים', url: M('rt1,rt2,rt3') },
+  ]},
+  { title: 'מנגינות ושירים', items: [
+    { id: 'mary',    ic: '🎵', nm: 'למרי טלה קטן', ds: 'מיתרים 1-2', url: M('mary') },
+    { id: 'yonatan', ic: '🎵', nm: 'יונתן הקטן', ds: 'מיתרים 1-3', url: M('yonatan') },
+    { id: 'ode',     ic: '🎵', nm: 'Ode to Joy', ds: 'מיתרים 1-3', url: M('ode') },
+    { id: 'kankan',  ic: '🎵', nm: 'Kan kan', ds: 'מיתרים 1-3', url: M('kankan') },
+    { id: 'david',   ic: '🎵', nm: 'לדוד משה', ds: 'מיתרים 1-3', url: M('david') },
+    { id: 'jingle',  ic: '🎵', nm: 'Jingle bells', ds: 'מיתרים 1-2', url: M('jingle') },
+    { id: 'pimpon',  ic: '🎵', nm: 'PimPon', ds: 'מיתרים 1-3', url: M('pimpon') },
+    { id: 'hatikva', ic: '🎵', nm: 'התקווה', ds: 'מיתרים 3-6', url: M('hatikva') },
+    { id: 'negia',   ic: '🎵', nm: 'במרחק נגיעה', ds: 'מיתרים 1-6', url: M('negia') },
+    { id: 'agada',   ic: '🎵', nm: 'אגדה ספרדית', ds: 'איטי ורגיל', url: M('agada1,agada2') },
+    { id: 'canon',   ic: '🎵', nm: "קנון ברה מז'ור", ds: 'מיתרים 1-3', url: M('canon') },
+    { id: 'aviv',    ic: '🎵', nm: 'ארבע העונות · אביב', ds: 'מיתרים 1-3', url: M('aviv') },
+    { id: 'flyme',   ic: '🎵', nm: 'Fly Me to the Moon', ds: 'מיתרים 2-5', url: M('flyme') },
+    { id: 'blues',   ic: '🎵', nm: 'בלוז ב-12 תיבות', ds: 'שמיניות ישרות וסווינג', url: M('blues1,blues2') },
+  ]},
+  { title: 'סולם וסימני היתק', items: [
+    { id: 'scale', ic: '🎼', nm: "סולם דו מז'ור", ds: '3 תרגילים', url: M('sc1,sc2,sc3') },
+    { id: 'sharp', ic: '♯', nm: 'סימני היתק: דיאז', ds: '3 תרגילים', url: M('sh1,sh2,sh3') },
+    { id: 'flat',  ic: '♭', nm: 'סימני היתק: במול', ds: '3 תרגילים', url: M('fl1,fl2,fl3') },
+  ]},
+  { title: 'אקורדים', items: [
+    { id: 'chords',  ic: '🎸', nm: 'מאמן אקורדים חופשי', ds: 'כל האקורדים, מעברים, פריטה ומקצבים', url: 'chords.html' },
+    { id: 'am-e',    ic: '🎸', nm: 'אקורדים Am, E', ds: '3 תרגילים', url: C('seq=Am,E&ex=1,2,4') },
+    { id: 'em-d',    ic: '🎸', nm: 'אקורדים Em, D', ds: '3 תרגילים', url: C('seq=Em,D&ex=1,2,1:Am-D-Em-Am') },
+    { id: 'c',       ic: '🎸', nm: 'אקורד C', ds: '2 תרגילים', url: C('seq=Am,C&ex=1,4') },
+    { id: 'orot',    ic: '🎸', nm: 'אורות', ds: 'Am C Em D', url: C('seq=Am,C,Em,D&ex=1,2') },
+    { id: 'etzlech', ic: '🎸', nm: 'אצלך בעולם', ds: 'Em D C Am · במשקל 6/8', url: C('seq=Em,D,C,Am&ex=1,2&meter=6') },
+    { id: 'dm-g',    ic: '🎸', nm: 'אקורדים Dm, G', ds: '3 תרגילים', url: C('seq=G,Dm&ex=1,2,4') },
+    { id: 'veeich',  ic: '🎸', nm: 'ואיך שלא', ds: 'Em D C G', url: C('seq=Em,D,C,G&ex=1,4') },
+    { id: 'knockin', ic: '🎸', nm: "Knockin' On Heaven's Door", ds: 'G D Am C', url: C('seq=G,D,Am,Am,G,D,C,C&ex=1,2&times=1') },
+    { id: 'knockin-rh', ic: '🎸', nm: "Knockin' On Heaven's Door · מקצב", ds: 'פריטה ארוכה ושמיניות', url: C('seq=G,D,Am,Am,G,D,C,C&ex=k1&speeds=60,70,80&times=1') },
+    { id: 'eighths', ic: '🎸', nm: 'שמיניות וקשתות', ds: 'C Am · 3 תרגילים', url: C('seq=C,Am&ex=r1,r2,r3&speeds=60,80,100') },
+    { id: 'picking', ic: '🎸', nm: 'פריטה חופשית', ds: 'מיתרים פתוחים · 3 תרגילים', url: C('seq=o6,o5,o4,o5&ex=p321,p123,p312') },
+    { id: 'orot-pick', ic: '🎸', nm: 'אורות · פריטה', ds: 'פריטה בשמיניות', url: C('seq=Am,C,Em,D&ex=p8&speeds=50,65,80') },
+  ]},
+  { title: 'הסולם הפנטטוני', items: [
+    { id: 'penta1', ic: '🔥', nm: 'מפת הצוואר', ds: 'שיעור 1', url: 'penta1.html' },
+    { id: 'penta2', ic: '🔥', nm: 'פוזיציה 1', ds: 'שיעור 2', url: 'penta2.html' },
+    { id: 'penta3', ic: '🔥', nm: 'פוזיציה 2', ds: 'שיעור 3', url: 'penta3.html' },
+    { id: 'penta4', ic: '🔥', nm: 'פוזיציה 3', ds: 'שיעור 4', url: 'penta4.html' },
+    { id: 'penta5', ic: '🔥', nm: 'פוזיציה 4', ds: 'שיעור 5', url: 'penta5.html' },
+    { id: 'penta6', ic: '🔥', nm: 'פוזיציה 5', ds: 'שיעור 6', url: 'penta6.html' },
+    { id: 'penta7', ic: '🔥', nm: 'חיבור הפוזיציות', ds: 'שיעור 7', url: 'penta7.html' },
+    { id: 'penta8', ic: '🔥', nm: 'ריצות אלכסוניות', ds: 'שיעור 8', url: 'penta8.html' },
+  ]},
+];
+const ALL = GROUPS.flatMap(g => g.items);
+const $ = (id) => document.getElementById(id);
+
+// ── The list ──
+function drawList() {
+  const list = $('list');
+  list.innerHTML = '';
+  for (const g of GROUPS) {
+    const sec = document.createElement('section');
+    sec.innerHTML = '<h2></h2>';
+    sec.querySelector('h2').textContent = g.title;
+    for (const it of g.items) {
+      const b = document.createElement('button');
+      b.className = 'item';
+      b.dataset.id = it.id;
+      b.dataset.find = (g.title + ' ' + it.nm + ' ' + it.ds).toLowerCase();
+      b.innerHTML = '<span class="ic"></span><span class="tx"><div class="nm"></div><div class="ds"></div></span><span class="ar">‹</span>';
+      b.querySelector('.ic').textContent = it.ic;
+      b.querySelector('.nm').textContent = it.nm;
+      b.querySelector('.ds').textContent = it.ds;
+      b.onclick = () => { location.hash = it.id; };
+      sec.appendChild(b);
+    }
+    list.appendChild(sec);
+  }
+}
+$('search').addEventListener('input', () => {
+  const q = $('search').value.trim().toLowerCase();
+  let shown = 0;
+  for (const sec of $('list').children) {
+    let any = false;
+    for (const b of sec.querySelectorAll('.item')) {
+      const ok = !q || b.dataset.find.includes(q);
+      b.style.display = ok ? '' : 'none';
+      if (ok) { any = true; shown++; }
+    }
+    sec.style.display = any ? '' : 'none';
+  }
+  $('empty').style.display = shown ? 'none' : 'block';
+});
+
+// ── One trainer, full screen. The address is app.html#<id>, so a link can open it directly ──
+let current = null;
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const it = ALL.find(x => x.id === id);
+  if (!it) {
+    current = null;
+    document.body.classList.remove('playing');
+    newFrame(null);                         // stops the microphone of the trainer we left
+    document.title = 'סול מקשיב לך: מאמן גיטרה';
+    return;
+  }
+  if (current === it) return;
+  current = it;
+  $('ptitle').textContent = it.nm;
+  document.title = it.nm + ' · סול';
+  newFrame(it.url + (it.url.includes('?') ? '&' : '?') + 'embed=1');
+  document.body.classList.add('playing');
+}
+// A fresh iframe each time: loading a new page into the same frame would add entries to the
+// browser history, and then "back" would step inside the trainer instead of returning to the list.
+function newFrame(url) {
+  const old = $('frame');
+  const f = document.createElement('iframe');
+  f.id = 'frame';
+  f.title = 'מאמן גיטרה';
+  f.setAttribute('allow', 'microphone; autoplay');
+  if (url) f.src = url;
+  old.replaceWith(f);
+}
+window.addEventListener('hashchange', route);
+$('back').onclick = () => {
+  // Opened straight from a shared link: there is no list behind us in history.
+  if (history.length > 1 && sessionStorage.getItem('solSeenList')) history.back();
+  else location.hash = '';
+};
+
+$('share').onclick = async () => {
+  if (!current) return;
+  const url = location.href.split('#')[0] + '#' + current.id;
+  const text = current.nm + ' · מאמן הגיטרה של סול';
+  try {
+    if (navigator.share) { await navigator.share({ title: text, text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); }
+  catch (e) { prompt('הקישור לתרגיל:', url); }
+};
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+// ── "Add to home screen" hint, only in the browser (not once it is installed) ──
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const android = /android/i.test(navigator.userAgent);
+const ios = !android && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+let deferredPrompt = null;
+function showInstall(html, withButton) {
+  if (standalone || localStorage.getItem('solInstallHidden')) return;
+  const box = $('install');
+  box.innerHTML = '<div class="row"><div>' + html + '</div>' +
+    (withButton ? '<button class="go" id="go">התקנה</button>' : '') +
+    '<button class="x" id="x" aria-label="סגירה">×</button></div>';
+  box.style.display = 'block';
+  $('x').onclick = () => { box.style.display = 'none'; localStorage.setItem('solInstallHidden', '1'); };
+  if (withButton) $('go').onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    box.style.display = 'none';
+  };
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstall('<b>להתקין את סול בטלפון?</b><br>אייקון במסך הבית, נפתח כמו אפליקציה.', true);
+});
+if (ios) {
+  showInstall('<b>להוספה למסך הבית:</b> לוחצים על כפתור השיתוף <span aria-hidden="true">⬆︎</span> בתחתית ספארי, ואז "הוספה למסך הבית".', false);
+} else if (android) {
+  // Chrome offers its own button above; if it does not come, explain the menu.
+  setTimeout(() => {
+    if (!deferredPrompt) showInstall('<b>להוספה למסך הבית:</b> בתפריט ⋮ של כרום בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".', false);
+  }, 2500);
+}
+
+drawList();
+if (!location.hash) sessionStorage.setItem('solSeenList', '1');
+window.addEventListener('hashchange', () => { if (!location.hash) sessionStorage.setItem('solSeenList', '1'); });
+route();
+</script>
+</body>
+</html>
