@@ -1215,7 +1215,9 @@ function grooveFrame(now, g, lv) {
         const v = o.pluck.verdict(h); o.pluck = null; o.heard = v.k;
         // heard something, but not clearly which string: never blamed on the student
         if (v.k === 'hit' && d === null) o.mark = 'ok';
-        if (v.k === 'other' && !onlyTiming()) { o.mark = 'wrong'; o.midi = v.midi; }
+        // with bass-chord on a phone the low string is mostly heard through its overtones, which other strings share:
+        // the bass is judged for its timing only, and a wrong chord is caught by the chord check
+        if (v.k === 'other' && !onlyTiming() && !(R.bc && o.w === 'b')) { o.mark = 'wrong'; o.midi = v.midi; }
       }
       R.log.push(`${o.bar + 1}.${COUNT[o.s] === 'ו' ? (o.s >> 1) + 1 + '+' : COUNT[o.s]} ${seqAt(o.bar)} ${o.string || o.w} ${o.mark} ${d === null ? '' : Math.round(d) + 'ms'} ${o.heard || ''}${o.midi ? ' ' + o.midi : ''}`);
     }
