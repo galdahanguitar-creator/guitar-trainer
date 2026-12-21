@@ -926,6 +926,24 @@ function movePlayLine(q) {
   const n = barLen(), at = q + barIn(), bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
   l.style.transform = `translate(${(el.offsetLeft + (at / n - bar) * el.clientWidth).toFixed(2)}px, ${el.offsetTop + sv.previousElementSibling.offsetHeight}px)`;
   l.style.visibility = bar < 0 || bar >= BARS ? 'hidden' : '';        // the count-in is numbers only
+  if (bar >= 0 && bar < BARS) followRow(el);
+}
+// On a phone the written rows go below the screen: when the line moves to a new row, bring that row
+// (and the one after it) into view. Inside a lesson the frame is as tall as the trainer, so the
+// lesson page is the one that scrolls: it is asked by a message (the template listens for it).
+function followRow(el) {
+  if (!run || run.followTop === el.offsetTop) return;
+  const first = run.followTop === undefined; run.followTop = el.offsetTop;
+  const kids = [...$('tiles').children].filter(c => c.tagName === 'DIV'), next = kids.find(c => c.offsetTop > el.offsetTop);
+  const r = el.getBoundingClientRect(), bottom = next ? next.getBoundingClientRect().bottom : r.bottom + 20;
+  const H = window.innerHeight, doc = document.scrollingElement || document.documentElement;
+  if (doc.scrollHeight > H + 4 && (bottom > H || r.top < 0) && !(first && r.top >= 0 && r.bottom <= H)) {
+    window.scrollBy({ top: Math.min(r.top - H * 0.3, bottom - H + 16), behavior: 'smooth' });
+  }
+  if (window.parent !== window) {
+    const s = el.getBoundingClientRect();                       // where the row is, inside this frame
+    window.parent.postMessage({ type: 'solima-follow', top: s.top, bottom: s.top + (bottom - r.top), first }, '*');
+  }
 }
 let tiles = [];
 function drawTiles(curBar) {
@@ -1098,6 +1116,20 @@ function setupGroove(R) {
     R.slots.push(o);
   }
   R.chords = Array(BARS).fill(mode === 'pick' ? 'ok' : null); R.bar0 = 0; R.cand = null;
+  // a tie: the chord goes on ringing, so a strum there is a mistake of its own
+  R.ties = mode === 'pick' || !pat().bars ? [] : Array.from({ length: BARS }, (_, b) => b).filter(b => b > 0 && firstOf(b) > 0).map(b => ({ bar: b, off: b * 2 * METER * e, mark: null }));
+}
+// was there a strum, about as strong as the student's own, where a tie says to let the chord ring?
+function checkTies(R, now, got) {
+  const due = R.ties.filter(o => !o.mark && now > slotAt(R, o) + R.reach + 160); if (!due.length) return false;
+  const power = t => (R.finder.hits[R.strikes.indexOf(t)] || { v: 0 }).v, used = new Set(got.filter(t => t !== null));
+  const own = got.filter(t => t !== null).map(power).sort((a, b) => a - b), real = (own[own.length >> 1] || 0) * 0.6;
+  for (const o of due) {
+    const t = slotAt(R, o), hit = R.strikes.find(s => !used.has(s) && Math.abs(s - t) <= R.reach && power(s) >= real && real > 0);
+    o.mark = hit === undefined ? 'ok' : 'wrong';
+    R.log.push(`${o.bar + 1}.1 tie ${o.mark === 'ok' ? 'quiet' : 'STRUM ' + Math.round(hit - t) + 'ms'}`);
+  }
+  return true;
 }
 const slotAt = (R, o) => R.t0 + R.lag + o.off;
 
@@ -1125,8 +1157,9 @@ function grooveFrame(now, g, lv) {
     }
     tileBars();
   }
+  if (R.ties.length && checkTies(R, now, matchStrikes(R.slots.map(o => slotAt(R, o)), R.strikes, R.reach).got)) tileBars();
   if (mode === 'strum') grooveChord(now, g, lv);
-  if (R.slots.every(o => o.mark) && R.chords.every(c => c) && playedOut(R, now)) finishGroove();
+  if (R.slots.every(o => o.mark) && R.chords.every(c => c) && R.ties.every(o => o.mark) && playedOut(R, now)) finishGroove();
 }
 
 // The chord itself, once per bar, from the half second after the bar's first strum
@@ -1161,8 +1194,9 @@ function tileBars() {
     if (!R.chords[b] || !S.every(o => o.mark)) continue;
     if (!R.sure) { marks[b] = ''; R.tile[b] = ''; continue; }
     const ok = S.filter(o => o.mark === 'ok').length;
-    marks[b] = R.chords[b] === 'wrong' || S.some(o => o.mark === 'wrong') ? 'wrong' : S.every(o => o.mark === 'miss') ? 'miss' : ok === S.length ? 'ok' : 'late';
-    R.tile[b] = marks[b] === 'ok' ? '✓' : marks[b] === 'miss' ? 'חסר' : R.chords[b] === 'wrong' ? '✗' : `${ok}/${S.length}`;
+    const tie = (R.ties || []).find(o => o.bar === b); if (tie && !tie.mark) continue;
+    marks[b] = R.chords[b] === 'wrong' || S.some(o => o.mark === 'wrong') || tie?.mark === 'wrong' ? 'wrong' : S.every(o => o.mark === 'miss') ? 'miss' : ok === S.length ? 'ok' : 'late';
+    R.tile[b] = marks[b] === 'ok' ? '✓' : marks[b] === 'miss' ? 'חסר' : tie?.mark === 'wrong' ? 'פרטת על הקשת' : R.chords[b] === 'wrong' ? '✗' : `${ok}/${S.length}`;
   }
   drawTiles(Math.floor(R.eighth / (2 * METER)));
 }
@@ -1238,7 +1272,9 @@ function finishGroove() {
   else { const off = count('early') + count('late'); tips.push(off ? `${off === 1 ? 'אחד' : off} מהם לא בדיוק על הקליק.` : 'התזמון מדויק.'); }
   if (badBar.length && badBar.length < 5) tips.push(`שווה לתרגל לאט את המעבר מ-${badBar[0]}.`);
   if (worst && worst[1] > 1) tips.push(`מה שהכי התפספס: ${worst[0]}.`);
-  if (extras > 2) tips.push(`שמעתי גם ${extras} פריטות שלא שייכות למקצב.`);
+  const onTie = (R.ties || []).filter(o => o.mark === 'wrong').length;
+  if (onTie) tips.push(onTie === 1 ? 'פעם אחת פרטת במקום שיש קשת: שם לא פורטים, האקורד ממשיך לצלצל.' : `${onTie} פעמים פרטת במקום שיש קשת: שם לא פורטים, האקורד ממשיך לצלצל.`);
+  if (extras - onTie > 2) tips.push(`שמעתי גם ${extras} פריטות שלא שייכות למקצב.`);
   const ds = S.filter(o => o.d !== null && o.d !== undefined).map(o => o.d).sort((a, b) => a - b), med = ds[ds.length >> 1];
   if (R.byEar) tips.push('לא שמעתי את הקליקים (אולי יש אוזניות?), אז בדקתי אם אתה יציב, ולא אם אתה בדיוק על הקליק.');
   else if (med > 45) tips.push('אתה נוטה לפרוט קצת אחרי הקליק.');
