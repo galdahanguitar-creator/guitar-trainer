@@ -89,6 +89,9 @@
   #play-line { position: absolute; top: 0; left: -1.5px; width: 3px; height: 62px; border-radius: 2px; background: #C9A84C; pointer-events: none; will-change: transform; }
   .staffed #track { display: none; }
   .pick #tiles.staff .cur svg { background-size: 100% 40px; } .pick #play-line { height: 72px; }
+  /* the count-in sits right under the chords, where the eyes are */
+  #count { display: none; justify-content: center; gap: .9em; font-size: 1.9em; height: 1.4em; line-height: 1.4em; margin: -2px 0 8px; }
+  body.running #count { display: flex; } #count b { font-weight: 400; color: #c4c4c4; } #count .on { color: #111; font-weight: 700; }
   .count-in { display: inline-flex; gap: .7em; font-size: 1.5em; line-height: 1; vertical-align: top; }
   .count-in b { font-weight: 400; color: #b5b5b5; } .count-in .on { color: #111; font-weight: 700; transform: scale(1.3); }
   @media (max-width: 480px) { #tiles.staff.dense { grid-template-columns: repeat(2, 1fr); } }
@@ -180,6 +183,7 @@
       <div class="now"><small>עכשיו</small><h2 id="now-name"></h2><svg id="now-svg" viewBox="0 0 230 236"></svg></div>
       <div class="next"><small>הבא</small><h2 id="next-name"></h2><svg id="next-svg" viewBox="0 0 230 236"></svg></div>
     </div>
+    <div id="count" dir="ltr" aria-hidden="true"></div>
     <div id="track" aria-hidden="true"><div id="lane"></div><div id="head"></div></div>
     <div id="tiles"></div>
     <div id="report"></div>
@@ -712,7 +716,7 @@ async function startRun() {
 }
 function stopRun() {
   if (run) { run.ctx.close(); run = null; }
-  document.body.classList.remove('running');
+  document.body.classList.remove('running'); $('count').innerHTML = '';
   $('go').textContent = '▶ התחל'; $('go').classList.remove('stop');
   if (listening) stopMic();
 }
@@ -843,8 +847,9 @@ function setMark(m, d, r) {
 }
 
 function showBeat(b) {
-  if (b < 0) { if (b >= -countIn()) $('msg').innerHTML = `<span class="count-in" dir="ltr">${Array.from({ length: countIn() }, (_, i) => i + 1).map(n => `<b class="${n === b + 1 + countIn() ? 'on' : ''}">${n}</b>`).join('')}</span>`; return; }
+  if (b < 0) { if (b >= -countIn()) $('count').innerHTML = `${Array.from({ length: countIn() }, (_, i) => i + 1).map(n => `<b class="${n === b + 1 + countIn() ? 'on' : ''}">${n}</b>`).join('')}`; return; }
   const len = barLen();
+  if (b === 0) $('count').innerHTML = '';
   if (b >= BARS * len) return;
   if (b % (ROW * len) === 0) say(TIMES > 1 ? `פעם ${b / (ROW * len) + 1} מתוך ${TIMES}` : '');
   if (b % len === 0) { drawRhythm(b / len, b / len); run.gold = null; }
@@ -852,7 +857,8 @@ function showBeat(b) {
 // One written bar. A strum is a slash note: open with no stem = 4 beats, open = 2, full = 1, with a beam = half.
 // Notes sit a quarter of a beat after the bar line, and the line crosses each exactly on its click.
 // In 6/8 a dot is added: open with a stem and a dot = the whole bar, full with a dot = half of it.
-const barIn = () => METER === 6 ? 0.4 : 0.25;
+// Without eighths each note sits in the middle of its beat, so there is room on both sides of the bar line.
+const barIn = () => METER === 6 ? 0.4 : mode === 'pick' || eighths() ? 0.25 : 0.5;
 function barSvg(i) {
   if (mode === 'pick' && isGroove()) return tabSvg(i);
   const p = laneSpec(i).p, n = barLen(), keys = Object.keys(p).map(Number), X = s => ((s / 2 + barIn()) / n * 100).toFixed(2) + '%';
@@ -914,7 +920,7 @@ function drawTies() {
   });
   if (out.length) T.insertAdjacentHTML('beforeend', `<svg id="ties" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none">${out.join('')}</svg>`);
 }
-addEventListener('resize', () => drawTies());
+if (typeof window !== 'undefined') window.addEventListener?.('resize', () => drawTies());
 function movePlayLine(q) {
   const l = $('play-line'); if (!l) return;
   const n = barLen(), at = q + barIn(), bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
@@ -926,7 +932,7 @@ function drawTiles(curBar) {
   tiles = run ? run.tile : marks.length ? tiles : [];
   const T = { ok: '✓', early: 'מוקדם', late: 'מאוחר', wrong: '✗', miss: 'חסר' };
 const staff = written(), note = i => tiles[i] || T[marks[i]] || '';
-  document.body.classList.toggle('staffed', staff); $('tiles').classList.toggle('staff', staff); $('tiles').classList.toggle('dense', staff && laneSpec().step < 1);
+  document.body.classList.toggle('staffed', staff); $('tiles').classList.toggle('staff', staff); $('tiles').classList.toggle('dense', staff && (laneSpec().step < 1 || mode !== 'pick'));      // on a phone: two bars a row, so the notes have room
   const line = $('play-line');
   // with a repeat sign: under each written bar, one mark for every time it was played
   const SIGN = { ok: '✓', early: '~', late: '~', wrong: '✗', miss: '–' }, rounds = i => Array.from({ length: TIMES }, (_, t) => marks[t * ROW + i]).map(m => `<b class="${m || ''}">${SIGN[m] || '·'}</b>`).join('');
