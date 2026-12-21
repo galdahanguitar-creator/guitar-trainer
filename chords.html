@@ -864,15 +864,13 @@ function barSvg(i) {
   o += i === ROW - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 46, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 46, 3)}</g>` : ln('100%', 14, '100%', 46, 1.5);
   keys.forEach((s, j) => {
     const d = (j + 1 < keys.length ? keys[j + 1] : n * 2) - s, six = METER === 6 && isGroove(), open = d >= (six ? 8 : 4), pair = s % 2 ? keys.includes(s - 1) : keys.includes(s + 1);
-    o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><path d="M-5 37 L1 23 L5 23 L-1 37 Z" fill="${open ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>`
-      + (d < 8 || six ? ln(4.6, 23, 4.6, 4, 1.5) : '') + (six && d % 6 === 0 ? '<circle cx="10" cy="26" r="1.7" fill="#111"/>' : '') + (d === 1 && !pair || s % 2 && !pair ? '<path d="M4.6 4 q1 6 7 11" fill="none" stroke="#111" stroke-width="2"/>' : '')
+    o += `<svg class="nh" x="${X(s)}" overflow="visible" style="width:1px;height:1px"><path d="M-8.5 37.5 L1.5 22.5 L7.5 22.5 L-2.5 37.5 Z" fill="${open ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>`
+      + (d < 8 || six ? ln(6.8, 23, 6.8, 4, 1.5) : '') + (six && d % 6 === 0 ? '<circle cx="10" cy="26" r="1.7" fill="#111"/>' : '') + (d === 1 && !pair || s % 2 && !pair ? '<path d="M6.8 4 q1 6 7 11" fill="none" stroke="#111" stroke-width="2"/>' : '')
       + `<text x="0" y="66" font-size="17" text-anchor="middle" fill="#111">${p[s] === 'U' ? '↑' : '↓'}</text></svg>`;
-    if (!(s % 2) && keys.includes(s + 1)) o += `<g transform="translate(4.6 0)">${ln(X(s), 5, X(s + 1), 5, 4)}</g>`;
+    if (!(s % 2) && keys.includes(s + 1)) o += `<g transform="translate(6.8 0)">${ln(X(s), 5, X(s + 1), 5, 4)}</g>`;
   });
-  // a tie: the note of the bar before goes on, so it is written again but not played
-  const arc = (x, w, d) => `<svg x="${x}" y="38" viewBox="0 0 100 12" preserveAspectRatio="none" overflow="visible" width="${w}" height="12"><path d="${d}" fill="none" stroke="#111" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
-  if (keys[0] > 0) o += arc(0, X(0), 'M0 10 Q50 11 85 3') + `<svg x="${X(0)}" overflow="visible" style="width:1px;height:1px"><path d="M-5 37 L1 23 L5 23 L-1 37 Z" fill="${keys[0] >= 4 ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>${ln(4.6, 23, 4.6, 4, 1.5)}</svg>`;
-  if (isGroove() && pat().bars && firstOf(i + 1) > 0) { const z = X(keys[keys.length - 1]); o += arc(z, (100 - parseFloat(z)).toFixed(2) + '%', 'M12 3 Q50 11 100 10'); }
+  // a tie: the note of the bar before goes on, so it is written again but not played (the arc itself is drawn by drawTies)
+  if (keys[0] > 0) o += `<svg class="nh" x="${X(0)}" overflow="visible" style="width:1px;height:1px"><path d="M-8.5 37.5 L1.5 22.5 L7.5 22.5 L-2.5 37.5 Z" fill="${keys[0] >= 4 ? '#fff' : '#111'}" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>${ln(6.8, 23, 6.8, 4, 1.5)}</svg>`;
   for (let b = 0; b < n; b++) o += `<text x="${X(b * 2)}" y="83" font-size="12" text-anchor="middle" fill="#767676">${b + 1}</text>`;
   return `<svg aria-hidden="true">${o}</svg>`;
 }
@@ -893,6 +891,30 @@ function tabSvg(i) {
   for (let b = 0; b < n; b++) o += `<text x="${X(b * 2)}" y="83" font-size="12" text-anchor="middle" fill="#767676">${b + 1}</text>`;
   return `<svg aria-hidden="true">${o}</svg>`;
 }
+// Ties: one symmetric arc from the last note of a bar to the first of the next, over the bar line.
+// Where the row breaks (end of a line, or the repeat back to the start) each side gets half an arc.
+function drawTies() {
+  const T = $('tiles'); T.querySelector('#ties')?.remove();
+  if (!written() || (mode === 'pick' && isGroove()) || !isGroove() || !pat().bars) return;
+  const tl = [...T.children].filter(e => e.querySelector('svg')), box = T.getBoundingClientRect(), out = [];
+  const arc = (x1, x2, y) => { const w = x2 - x1, h = Math.min(10, 4 + w * .12); return `<path d="M${x1} ${y} C${x1 + w * .22} ${y + h} ${x2 - w * .22} ${y + h} ${x2} ${y} C${x2 - w * .22} ${y + h - 2.4} ${x1 + w * .22} ${y + h - 2.4} ${x1} ${y} Z" fill="#111"/>`; };
+  const at = el => { const r = el.ownerSVGElement.getBoundingClientRect(); return { x: r.left - box.left + el.x.baseVal.value, y: r.top - box.top + 41 }; };      // the note's own point, not its drawing
+  const edge = (t, last) => { const p = [...t.querySelectorAll('svg.nh')].map(at).sort((u, v) => u.x - v.x); return p[last ? p.length - 1 : 0]; };
+  tl.forEach((t, i) => {
+    if (firstOf(i + 1) <= 0) return;
+    const a = edge(t, 1), nx = i + 1 < tl.length ? tl[i + 1] : null;
+    const b = nx && nx.offsetTop === t.offsetTop ? edge(nx, 0) : null;
+    if (b) out.push(arc(a.x - 1, b.x - 8, a.y));
+    else out.push(arc(a.x - 1, t.offsetLeft + t.clientWidth + 8, a.y));
+  });
+  tl.forEach((t, i) => {
+    if (firstOf(i) <= 0) return;
+    const pv = i ? tl[i - 1] : null; if (pv && pv.offsetTop === t.offsetTop) return;
+    const b = edge(t, 0); out.push(arc(t.offsetLeft - 8, b.x - 8, b.y));
+  });
+  if (out.length) T.insertAdjacentHTML('beforeend', `<svg id="ties" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none">${out.join('')}</svg>`);
+}
+addEventListener('resize', () => drawTies());
 function movePlayLine(q) {
   const l = $('play-line'); if (!l) return;
   const n = barLen(), at = q + barIn(), bar = Math.floor(at / n), el = $('tiles').children[Math.max(0, Math.min(BARS - 1, bar)) % ROW], sv = el.querySelector('svg');
@@ -910,6 +932,7 @@ const staff = written(), note = i => tiles[i] || T[marks[i]] || '';
   const SIGN = { ok: '✓', early: '~', late: '~', wrong: '✗', miss: '–' }, rounds = i => Array.from({ length: TIMES }, (_, t) => marks[t * ROW + i]).map(m => `<b class="${m || ''}">${SIGN[m] || '·'}</b>`).join('');
   if (staff) $('tiles').innerHTML = Array.from({ length: ROW }, (_, i) => `<div class="${TIMES > 1 ? '' : marks[i] || ''}${run && curBar < BARS && i === curBar % ROW ? ' cur' : ''}"><div class="nm"${isGroove() && firstOf(i) ? ` style="padding-left:${((firstOf(i) / 2 + barIn()) / barLen() * 100 - 3).toFixed(1)}%"` : ''}>${nm(seqAt(i))}${TIMES > 1 && i === ROW - 1 ? `<i>${TIMES}x</i>` : ''}</div>${barSvg(i)}<span${TIMES > 1 ? ' class="rounds"' : ''}>${TIMES > 1 ? (run || marks.length ? rounds(i) : '') : note(i)}</span></div>`).join('');
   else $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
+  drawTies();
   if (run && staff) { const l = line || document.createElement('i'); l.id = 'play-line'; if (!line) l.style.visibility = 'hidden'; $('tiles').append(l); }
 }
 function drawRhythm(i, curBar) {
