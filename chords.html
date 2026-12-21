@@ -488,6 +488,7 @@ const CHORDS = {
   A:  { he: 'לה מז\'ור',  frets: 'x02220', fingers: '001230' },
   D:  { he: 'רה מז\'ור',  frets: 'xx0232', fingers: '000132' },
   Dm: { he: 'רה מינור',  frets: 'xx0231', fingers: '000231' },
+  B7: { he: 'סי 7', frets: 'x21202', fingers: '021304' },
   Fmaj7: { he: 'פה מז\'ור 7', frets: 'xx3210', fingers: '003210' },
   F: { he: 'פה מז\'ור', frets: '133211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' },
   // open strings, for picking exercises without a chord; named after the bass string
@@ -500,7 +501,7 @@ for (const c of Object.values(CHORDS)) {
   c.pcs = new Set(c.midi.filter(m => m !== null).map(m => m % 12));
 }
 const TAUGHT = Object.keys(CHORDS).filter(k => CHORDS[k].fingers);
-const LESSON_OK = k => TAUGHT.includes(k) || !!(CHORDS[k] && CHORDS[k].open), nm = k => CHORDS[k].label || k;
+const LESSON_ONE = k => TAUGHT.includes(k) || !!(CHORDS[k] && CHORDS[k].open), LESSON_OK = t => t.split('_').length <= 2 && t.split('_').every(LESSON_ONE), nm = k => CHORDS[k].label || k;
 const asked = (URLP.get('chords') || '').split(',').filter(k => TAUGHT.includes(k));
 const SET = asked.length ? asked : TAUGHT;
 
@@ -689,7 +690,9 @@ if (askedSeq.length > 1 && askedSeq.every(k => TAUGHT.includes(k))) { const same
 function cleanBpm(v, was) { const n = Math.round(parseFloat(v)); return n ? Math.max(40, Math.min(220, n)) : was; }
 let seq = SEQS[0], bpm = URLP.get('bpm') ? cleanBpm(URLP.get('bpm'), SPEEDS[0]) : SPEEDS[0], len = URLP.get('beats') === '2' ? 2 : 4;
 let run = null, seqStep = 0, starting = false, marks = [];
-const seqAt = i => seq[i % seq.length];
+// A bar can change chord in its middle: "Em_D" = Em, then D from beat 3 (in 6/8 from beat 4)
+const tokAt = i => seq[i % seq.length], seqAt = i => tokAt(i).split('_')[0], secondAt = i => tokAt(i).split('_')[1] || null;
+const chordAt = (b, s) => s >= METER && secondAt(b) ? secondAt(b) : seqAt(b), lastAt = b => secondAt(b) || seqAt(b), tokName = t => t.split('_').map(nm).join(' ');
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 function rhythmTick(ctx, t, accent) {                          // filtered noise: no pitch, so it is never heard as a note
@@ -841,9 +844,9 @@ function rhythmFrame(now, g, rms, low) {
   else { R.offs.push(d); setMark(Math.abs(d) <= ON_TIME_MS ? 'ok' : d < 0 ? 'early' : 'late', d, ok); }
 }
 // Strings of the previous chord may still ring under this one: only a loud leftover counts
-function judgeAfter(c, i) {
-  const k = seqAt(i), r = judgeChord(c.sum, CHORDS[k].pcs, c.spec, CHORDS[k].midi);
-  if (i) { const prev = CHORDS[seqAt(i - 1)].pcs; r.stray = r.stray.filter(p => !prev.has(p) || r.pc[p] > RING); r.ok = !r.missing.length && !r.stray.length; }
+function judgeAfter(c, i, k = seqAt(i), before = i ? lastAt(i - 1) : null) {
+  const r = judgeChord(c.sum, CHORDS[k].pcs, c.spec, CHORDS[k].midi);
+  if (before) { const prev = CHORDS[before].pcs; r.stray = r.stray.filter(p => !prev.has(p) || r.pc[p] > RING); r.ok = !r.missing.length && !r.stray.length; }
   return r;
 }
 function setMark(m, d, r) {
@@ -860,6 +863,7 @@ function showBeat(b) {
   if (b >= BARS * len) return;
   if (b % (ROW * len) === 0) say(TIMES > 1 ? `פעם ${b / (ROW * len) + 1} מתוך ${TIMES}` : '');
   if (b % len === 0) { drawRhythm(b / len, b / len); run.gold = null; }
+  else if (b % len === len / 2 && secondAt(Math.floor(b / len))) drawRhythm(Math.floor(b / len), Math.floor(b / len), true);
 }
 // One written bar. A strum is a slash note: open with no stem = 4 beats, open = 2, full = 1, with a beam = half.
 // Notes sit a quarter of a beat after the bar line, and the line crosses each exactly on its click.
@@ -897,8 +901,8 @@ function tabSvg(i) {
   if (i === ROW - 1 && TIMES > 1) o += '<g transform="translate(-7.6 0)"><circle cx="100%" cy="26" r="1.7" fill="#111"/><circle cx="100%" cy="42" r="1.7" fill="#111"/></g>';
   o += i === ROW - 1 ? `<g transform="translate(-4 0)">${ln('100%', 14, '100%', 54, 1.5)}</g><g transform="translate(-1 0)">${ln('100%', 14, '100%', 54, 3)}</g>` : ln('100%', 14, '100%', 54, 1.5);
   for (const s of keys) {
-    const at = stringIn(k, p[s]), y = Y(5 - at);
-    o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><rect x="-5" y="${y - 6}" width="10" height="12" fill="#fff"/><text x="0" y="${y + 4.6}" font-size="13" font-weight="500" text-anchor="middle" fill="#111">${CHORDS[k].frets[at]}</text>${ln(0, 59, 0, 69, 1.5)}</svg>`;
+    const c = chordAt(i, s), at = stringIn(c, p[s]), y = Y(5 - at);
+    o += `<svg x="${X(s)}" overflow="visible" style="width:1px;height:1px"><rect x="-5" y="${y - 6}" width="10" height="12" fill="#fff"/><text x="0" y="${y + 4.6}" font-size="13" font-weight="500" text-anchor="middle" fill="#111">${CHORDS[c].frets[at]}</text>${ln(0, 59, 0, 69, 1.5)}</svg>`;
     if (!(s % 2) && keys.includes(s + 1)) o += ln(X(s), 68, X(s + 1), 68, 3.5);
   }
   for (let b = 0; b < n; b++) o += `<text x="${X(b * 2)}" y="83" font-size="12" text-anchor="middle" fill="#767676">${b + 1}</text>`;
@@ -961,15 +965,15 @@ const staff = written(), note = i => tiles[i] || T[marks[i]] || '';
   const line = $('play-line');
   // with a repeat sign: under each written bar, one mark for every time it was played
   const SIGN = { ok: '✓', early: '~', late: '~', wrong: '✗', miss: '–' }, rounds = i => Array.from({ length: TIMES }, (_, t) => marks[t * ROW + i]).map(m => `<b class="${m || ''}">${SIGN[m] || '·'}</b>`).join('');
-  if (staff) $('tiles').innerHTML = Array.from({ length: ROW }, (_, i) => `<div class="${TIMES > 1 ? '' : marks[i] || ''}${run && curBar < BARS && i === curBar % ROW ? ' cur' : ''}"><div class="nm"${isGroove() && firstOf(i) ? ` style="padding-left:${((firstOf(i) / 2 + barIn()) / barLen() * 100 - 3).toFixed(1)}%"` : ''}>${nm(seqAt(i))}${TIMES > 1 && i === ROW - 1 ? `<i>${TIMES}x</i>` : ''}</div>${barSvg(i)}<span${TIMES > 1 ? ' class="rounds"' : ''}>${TIMES > 1 ? (run || marks.length ? rounds(i) : '') : note(i)}</span></div>`).join('');
-  else $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${seqAt(i)}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
+  if (staff) $('tiles').innerHTML = Array.from({ length: ROW }, (_, i) => `<div class="${TIMES > 1 ? '' : marks[i] || ''}${run && curBar < BARS && i === curBar % ROW ? ' cur' : ''}"><div class="nm"${isGroove() && firstOf(i) ? ` style="padding-left:${((firstOf(i) / 2 + barIn()) / barLen() * 100 - 3).toFixed(1)}%"` : ''}>${nm(seqAt(i))}${secondAt(i) ? `<b style="position:absolute;top:0;left:${((METER / 2 + barIn()) / barLen() * 100 - 3).toFixed(1)}%;font-weight:inherit">${nm(secondAt(i))}</b>` : ''}${TIMES > 1 && i === ROW - 1 ? `<i>${TIMES}x</i>` : ''}</div>${barSvg(i)}<span${TIMES > 1 ? ' class="rounds"' : ''}>${TIMES > 1 ? (run || marks.length ? rounds(i) : '') : note(i)}</span></div>`).join('');
+  else $('tiles').innerHTML = Array.from({ length: BARS }, (_, i) => `<div class="${marks[i] || ''}${run && i === curBar ? ' cur' : ''}">${tokName(tokAt(i))}<span>${tiles[i] || T[marks[i]] || ''}</span></div>`).join('');
   drawTies();
   if (run && staff) { const l = line || document.createElement('i'); l.id = 'play-line'; if (!line) l.style.visibility = 'hidden'; $('tiles').append(l); }
 }
-function drawRhythm(i, curBar) {
-  const last = i + 1 >= BARS;
-  $('now-name').textContent = nm(seqAt(i)); $('now-svg').innerHTML = diagramSvg(seqAt(i));
-  $('next-name').textContent = last ? 'סוף' : nm(seqAt(i + 1)); $('next-svg').innerHTML = last ? '' : diagramSvg(seqAt(i + 1));
+function drawRhythm(i, curBar, half) {
+  const last = i + 1 >= BARS, now = half ? lastAt(i) : seqAt(i), next = !half && secondAt(i) ? secondAt(i) : last ? null : seqAt(i + 1);
+  $('now-name').textContent = nm(now); $('now-svg').innerHTML = diagramSvg(now);
+  $('next-name').textContent = next ? nm(next) : 'סוף'; $('next-svg').innerHTML = next ? diagramSvg(next) : '';
   drawTiles(curBar);
 }
 
@@ -1078,6 +1082,10 @@ const bars = (how, ...B) => ({ how, bars: B, s: B[0] });
 EX.r1 = bars('שמיניות: ↓ על הפעימה, ↑ על ה"ו" שאחריה. היד ממשיכה לנוע כל הזמן.', { 0: 'D', 2: 'D', 3: 'U', 4: 'D', 6: 'D', 7: 'U' }, { 0: 'D', 1: 'U', 2: 'D', 3: 'U', 4: 'D' }, { 0: 'D', 1: 'U', 2: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' }, { 0: 'D', 4: 'D', 6: 'D' });
 EX.r2 = bars('קשת: לא פורטים שוב, האקורד ממשיך לצלצל לתוך התיבה הבאה.', { 0: 'D', 2: 'D', 4: 'D' }, { 2: 'D', 4: 'D', 6: 'D' }, { 0: 'D', 2: 'D', 4: 'D' }, { 4: 'D', 6: 'D' });
 EX.r3 = bars('שמיניות וקשתות יחד. במקום שיש קשת לא פורטים שוב, והאקורד ממשיך לצלצל.', { 0: 'D', 2: 'D', 3: 'U', 4: 'D', 6: 'D' }, { 2: 'D', 3: 'U', 4: 'D', 6: 'D', 7: 'U' }, { 2: 'D', 4: 'D', 5: 'U', 6: 'D' }, { 4: 'D', 5: 'U', 6: 'D' });
+EX.s1 = { s: { 0: 'D', 2: 'D', 4: 'D', 5: 'U', 6: 'D' }, how: 'רבע, רבע, שתי שמיניות, רבע: ↓ ↓ ↓↑ ↓.' };
+// "אני ואתה": ↓ ↓ ↓↑ ↓↑ in each bar, and one last strum that rings to the end
+const SONG_VE = { 0: 'D', 2: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' };
+EX.ve = bars('השיר כולו: ↓ ↓ ↓↑ ↓↑ בכל תיבה. בתיבה 8 מחליפים ל-D באמצע התיבה, על 3. בסוף פריטה אחת שמצלצלת.', ...Array(19).fill(SONG_VE), { 0: 'D' });
 EX.k1 = { s: { 0: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' }, how: 'פריטה ארוכה על 1, ואז ארבע שמיניות על 3 ועל 4.' };
 // Picking, one string at a time: b = the bass string of the bar
 EX.p321 = { pick: true, s: { 0: 'b', 2: 3, 4: 2, 6: 1 }, how: 'פריטה חופשית: בס, 3, 2, 1. מיתר אחד בכל פעימה.' };
@@ -1119,7 +1127,7 @@ function setupGroove(R) {
   const all = Array.from({ length: BARS + 1 }, (_, b) => Object.keys(patAt(b)).map(s => b * 2 * METER + +s)).flat(), gap = Math.min(...all.slice(1).map((s, i) => s - all[i])) * e;
   R.reach = Math.min(250, gap * 0.5); R.tol = Math.min(ON_TIME_MS, gap * 0.35);
   for (let b = 0; b < BARS; b++) for (const s of Object.keys(patAt(b)).map(Number)) {
-    const k = seqAt(b), w = patAt(b)[s], o = { bar: b, s, w, off: (b * 2 * METER + s) * e, mark: null };
+    const k = chordAt(b, s), w = patAt(b)[s], o = { bar: b, s, w, off: (b * 2 * METER + s) * e, mark: null };
     if (mode === 'pick') {
       o.string = 6 - stringIn(k, w);
       o.pluck = new PluckSlot(candsOf(k), CHORDS[k].midi[6 - o.string], 0, w === 'b');
@@ -1127,6 +1135,13 @@ function setupGroove(R) {
     R.slots.push(o);
   }
   R.chords = Array(BARS).fill(mode === 'pick' ? 'ok' : null); R.bar0 = 0; R.cand = null;
+  // what is judged as a chord: one per bar, two in a bar that changes chord in its middle (from: in half beats)
+  R.checks = [];
+  for (let b = 0; b < BARS; b++) {
+    const keys = Object.keys(patAt(b)).map(Number), mid = keys.find(x => x >= METER);
+    R.checks.push({ b, k: seqAt(b), from: firstOf(b), before: b ? lastAt(b - 1) : null });
+    if (secondAt(b) && mid !== undefined) R.checks.push({ b, k: secondAt(b), from: mid, before: seqAt(b) });
+  }
   // a tie: the chord goes on ringing, so a strum there is a mistake of its own
   R.ties = mode === 'pick' || !pat().bars ? [] : Array.from({ length: BARS }, (_, b) => b).filter(b => b > 0 && firstOf(b) > 0).map(b => ({ bar: b, off: b * 2 * METER * e, mark: null }));
 }
@@ -1175,26 +1190,27 @@ function grooveFrame(now, g, lv) {
 
 // The chord itself, once per bar, from the half second after the bar's first strum
 function grooveChord(now, g, lv) {
-  const R = run, b = R.bar0; if (b >= BARS) return;
-  const start = n => R.t0 + R.lag + n * R.bar + (n < BARS ? firstOf(n) * R.beat / 2 : 0), at = start(b), end = start(b + 1);      // after a tie the chord starts inside the bar
+  const R = run, ci = R.bar0, C = R.checks[ci]; if (!C) return; const b = C.b;
+  const start = n => R.checks[n] ? R.t0 + R.lag + R.checks[n].b * R.bar + R.checks[n].from * R.beat / 2 : R.t0 + R.lag + BARS * R.bar, at = start(ci), end = start(ci + 1);      // after a tie the chord starts inside the bar
+  const settle = v => { C.v = v; R.bar0++; R.cand = null; const all = R.checks.filter(x => x.b === b); if (all.every(x => x.v)) { R.chords[b] = all.some(x => x.v === 'wrong') ? 'wrong' : all.some(x => x.v === 'ok') ? 'ok' : 'miss'; tileBars(); } };
   if (!R.cand) {
     // the strongest strum around the beat: a gust of wind or a finger landing just before it is not the chord
-    const to = at + (R.sure ? R.reach : Math.min(R.reach + 300, R.bar / 2)), off = mode === 'pick' ? 50 : 70;
+    const to = at + (R.sure ? R.reach : Math.min(R.reach + 300, (end - at) / 2)), off = mode === 'pick' ? 50 : 70;
     if (now < to + 120) return;
     const H = R.finder.hits.filter(h => h.t - off > at - R.reach && h.t - off < end - R.reach), N = H.filter(h => h.t - off <= to);
     const t = N.length ? N.reduce((a, b) => b.v > a.v ? b : a).t - off : H.length ? H[0].t - off : undefined;
     if (t !== undefined) R.cand = { t, n: 0, sum: null, spec: null };
-    else if (now > end) { R.chords[b] = 'miss'; R.bar0++; tileBars(); }
+    else if (now > end) settle('miss');
     return;
   }
   const c = R.cand; if (now < c.t + ENG_N / g.sr * 1000 + 60 + c.n * 150) return;
-  const done = v => { R.chords[b] = v; R.bar0++; R.cand = null; tileBars(); };
+  const done = settle;
   if (lv < 0.001) { done('miss'); return; }
   const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
   c.sum = a.h.map((v, i) => v / top + (c.sum ? c.sum[i] : 0)); c.spec = a.v.map((v, i) => v / vt + (c.spec ? c.spec[i] : 0));
   if (++c.n < 2) return;
-  const r = judgeAfter(c, b);
-  R.log.push(`${b + 1} ${seqAt(b)} chord ${r.ok ? 'ok' : 'missing[' + r.missing.map(p => EN[p]) + '] extra[' + r.stray.map(p => EN[p]) + ']'}`);
+  const r = judgeAfter(c, b, C.k, C.before);
+  R.log.push(`${b + 1} ${C.k} chord ${r.ok ? 'ok' : 'missing[' + r.missing.map(p => EN[p]) + '] extra[' + r.stray.map(p => EN[p]) + ']'}`);
   done(r.ok ? 'ok' : 'wrong');
 }
 
@@ -1255,7 +1271,7 @@ function sweepAt(q) {                                          // q: beats since
 // in a lesson: the string to pluck, gold on the diagram of the chord that is showing
 function goldString(q) {
   const b = Math.floor(q / METER), s = Math.floor((q - b * METER) * 2); if (b < 0 || b >= BARS || patAt(b)[s] === undefined || run.gold === b * 12 + s) return;
-  run.gold = b * 12 + s; $('now-svg').innerHTML = diagramSvg(seqAt(b), null, 6 - stringIn(seqAt(b), patAt(b)[s]));
+  run.gold = b * 12 + s; $('now-svg').innerHTML = diagramSvg(chordAt(b, s), null, 6 - stringIn(chordAt(b, s), patAt(b)[s]));
 }
 function sweep() {
   if (!run) return;
@@ -1304,9 +1320,9 @@ function heardName(k, midi) {
 }
 function drawReport(R) {
   const own = pat().bars, keys = Array.from({ length: Math.max(...(own || [pat().s]).map(p => Object.keys(p).length)) }, (_, i) => i), ms = o => Math.abs(Math.round(o.d / 10) * 10);
-  const sign = w => w === 'b' ? 'בס' : w === 'D' ? '↓' : w === 'U' ? '↑' : w, cell = o => `<td class="${o.mark}">${own ? `<small>${sign(o.w)} ${o.s % 2 ? (o.s >> 1) + 1 + '+' : COUNT[o.s]}</small><br>` : ''}${o.mark === 'ok' ? (o.heard === 'unclear' ? '✓<br>לא ברור' : '✓') : o.mark === 'miss' ? 'לא נשמע' : o.mark === 'wrong' ? heardName(seqAt(o.bar), o.midi) : `${o.mark === 'early' ? 'מוקדם' : 'מאוחר'}<br>${ms(o)}`}</td>`;
+  const sign = w => w === 'b' ? 'בס' : w === 'D' ? '↓' : w === 'U' ? '↑' : w, cell = o => `<td class="${o.mark}">${own ? `<small>${sign(o.w)} ${o.s % 2 ? (o.s >> 1) + 1 + '+' : COUNT[o.s]}</small><br>` : ''}${o.mark === 'ok' ? (o.heard === 'unclear' ? '✓<br>לא ברור' : '✓') : o.mark === 'miss' ? 'לא נשמע' : o.mark === 'wrong' ? heardName(chordAt(o.bar, o.s), o.midi) : `${o.mark === 'early' ? 'מוקדם' : 'מאוחר'}<br>${ms(o)}`}</td>`;
   const head = own ? '' : Object.values(pat().s).map(w => `<th>${sign(w)}</th>`).join('');
-  const rows = Array.from({ length: BARS }, (_, b) => `${TIMES > 1 && b % ROW === 0 ? `<tr class="round"><th colspan="${keys.length + 1}" dir="rtl">פעם ${b / ROW + 1}</th></tr>` : ''}<tr><th class="${R.chords[b] === 'wrong' ? 'wrong' : ''}">${nm(seqAt(b))}${R.chords[b] === 'wrong' ? ' ✗' : ''}</th>${R.slots.filter(o => o.bar === b).map(cell).join('')}</tr>`).join('');
+  const rows = Array.from({ length: BARS }, (_, b) => `${TIMES > 1 && b % ROW === 0 ? `<tr class="round"><th colspan="${keys.length + 1}" dir="rtl">פעם ${b / ROW + 1}</th></tr>` : ''}<tr><th class="${R.chords[b] === 'wrong' ? 'wrong' : ''}">${tokName(tokAt(b))}${R.chords[b] === 'wrong' ? ' ✗' : ''}</th>${R.slots.filter(o => o.bar === b).map(cell).join('')}</tr>`).join('');
   $('report').innerHTML = `<h3>מה קרה בכל ${mode === 'pick' ? 'מיתר' : 'פריטה'}</h3><div class="scroll"><table>${own ? '' : `<tr><th></th>${head}</tr>`}${rows}</table></div>
     <p>${TIMES > 1 ? 'מתחת לתיבות: ✓ נכון, ~ לא בדיוק בזמן, ✗ האקורד לא נשמע נכון, – לא נשמע. ' : ''}המספרים הם אלפיות שנייה לפני הקליק או אחריו.${mode === 'pick' ? ' "לא ברור": נשמעה פריטה בזמן, אבל לא בטוח באיזה מיתר.' : ''}</p>` +
     (R.rec && R.rec.n ? '<button class="chip" id="save">💾 שמור את ההקלטה לבדיקה</button>' : '');
@@ -1381,10 +1397,9 @@ function playGroove() {
   };
   const bars = LESSON.length ? Math.max(seq.length, pat().bars ? ROW : 0) : 2;
   for (let b = 0; b < bars; b++) {
-    const k = seqAt(b), M = CHORDS[k].midi;
     for (let q = 0; q < METER; q++) grooveTick(ctx, t0 + (b * METER + q) * 2 * e, q === 0, METER === 6 && q === 3);
     for (const [s, w] of Object.entries(patAt(b))) {
-      const t = t0 + (b * 2 * METER + +s) * e, on = M.map((m, i) => i).filter(i => M[i] !== null);
+      const k = chordAt(b, +s), M = CHORDS[k].midi, t = t0 + (b * 2 * METER + +s) * e, on = M.map((m, i) => i).filter(i => M[i] !== null);
       if (w === 'D') on.forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.8));
       else if (w === 'U') on.reverse().slice(0, 4).forEach((i, n) => pluck(i, M[i], t + n * 0.008, 0.55));
       else pluck(stringIn(k, w), M[stringIn(k, w)], t, 1.2);
