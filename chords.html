@@ -490,7 +490,7 @@ const CHORDS = {
   Em: { he: 'מי מינור',  frets: '022000', fingers: '023000' },
   Am: { he: 'לה מינור',  frets: 'x02210', fingers: '002310' },
   C:  { he: 'דו מז\'ור',  frets: 'x32010', fingers: '032010' },
-  G:  { he: 'סול מז\'ור', frets: '320003', fingers: '210003' },
+  G:  { he: 'סול מז\'ור', frets: '320003', fingers: '210003', alts: ['320033'] },     // alts: other common fingerings, accepted in bass-chord
   E:  { he: 'מי מז\'ור',  frets: '022100', fingers: '023100' },
   A:  { he: 'לה מז\'ור',  frets: 'x02220', fingers: '001230' },
   D:  { he: 'רה מז\'ור',  frets: 'xx0232', fingers: '000132' },
@@ -509,6 +509,7 @@ const CHORDS = {
 for (const c of Object.values(CHORDS)) {
   c.midi = [...c.frets].map((f, i) => f === 'x' ? null : OPEN[i] + +f);
   c.pcs = new Set(c.midi.filter(m => m !== null).map(m => m % 12));
+  c.voicings = [c.frets, ...(c.alts || [])].map(f => [...f].map((x, i) => x === 'x' ? null : OPEN[i] + +x));
 }
 const TAUGHT = Object.keys(CHORDS).filter(k => CHORDS[k].fingers);
 const LESSON_ONE = k => TAUGHT.includes(k) || !!(CHORDS[k] && CHORDS[k].open), LESSON_OK = t => t.split('_').length <= 4 && t.split('_').every(LESSON_ONE), nm = k => CHORDS[k].label || k;
@@ -1228,6 +1229,26 @@ function grooveFrame(now, g, lv) {
   if (R.slots.every(o => o.mark) && R.chords.every(c => c) && R.ties.every(o => o.mark) && playedOut(R, now)) finishGroove();
 }
 
+// Bass-chord: the short chord sounds strings 1-4 only, and string 4 often not, over the bass. So only what strings 1-3 and the bass play is required,
+// in any common fingering of the chord (G with string 2 on fret 3 has no B up there). A note of the chord before may still ring,
+// and the next bass comes soon with overtones of its own: a missing note, or two new ones, is the wrong chord.
+function bcJudge(c, C) {
+  const prev = C.before ? CHORDS[C.before].pcs : new Set();
+  let best = null;
+  for (const M of CHORDS[C.k].voicings) {
+    const pcs = new Set(M.filter(m => m !== null).map(m => m % 12)), bass = M.find(m => m !== null), up = [bass, ...M.slice(3)].filter(m => m !== null);
+    const r = judgeChord(c.sum, pcs, c.spec, M), need = new Set(up.map(m => m % 12));
+    // a note that the short chord only gives as an overtone of the bass (D4 over G2) cannot be heard apart from it
+    const hid = p => up.filter(m => m % 12 === p).every(m => up.some(b => [12, 19, 24, 28, 31].includes(m - b)));
+    // and a strong peak at a note the short chord plays is taken as that note, even where it could be an overtone
+    const top = Math.max(...c.spec) || 1, loud = p => up.some(m => m % 12 === p && c.spec[m - LO] / top >= 0.3);
+    r.missing = r.missing.filter(p => need.has(p) && !hid(p) && !loud(p)); r.stray = r.stray.filter(p => !prev.has(p));
+    r.ok = !r.missing.length && r.stray.length <= 1;
+    if (!best || r.ok || r.missing.length + r.stray.length < best.missing.length + best.stray.length) best = r;
+    if (r.ok) break;
+  }
+  return best;
+}
 // The chord itself, once per bar, from the half second after the bar's first strum
 function grooveChord(now, g, lv) {
   const R = run, ci = R.bar0, C = R.checks[ci]; if (!C) return; const b = C.b;
@@ -1249,10 +1270,10 @@ function grooveChord(now, g, lv) {
   const a = noteActivity(g.x, g.sr), top = Math.max(...a.h) || 1, vt = Math.max(...a.v) || 1;
   c.sum = a.h.map((v, i) => v / top + (c.sum ? c.sum[i] : 0)); c.spec = a.v.map((v, i) => v / vt + (c.spec ? c.spec[i] : 0));
   if (++c.n < (R.bc ? 1 : 2)) return;
-  const r = judgeAfter(c, b, C.k, C.before);
+  const r = R.bc ? bcJudge(c, C) : judgeAfter(c, b, C.k, C.before);
   // the next bass comes soon after a short chord and its overtones can sound like one more note, and the chord before may still ring:
   // only a missing note, or two new ones, is the wrong chord
-  if (R.bc) { const prev = C.before ? CHORDS[C.before].pcs : new Set(); r.stray = r.stray.filter(p => !prev.has(p)); r.ok = !r.missing.length && r.stray.length <= 1; }
+
   R.log.push(`${b + 1} ${C.k} chord ${r.ok ? 'ok' : 'missing[' + r.missing.map(p => EN[p]) + '] extra[' + r.stray.map(p => EN[p]) + ']'}`);
   done(r.ok ? 'ok' : 'wrong');
 }
