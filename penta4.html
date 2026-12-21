@@ -3257,6 +3257,8 @@ function followSongLine() {
   const wrap = document.getElementById('song-staff-wrap');
   const svg = document.getElementById('song-staff');
   if (!wrap || !svg || !songStaffGeom) return;
+  // full screen in a lesson (fullscreen.js): the frame is only as tall as the window, so keep the staff in view while playing
+  if (songRunning && document.body.classList.contains("solfs")) { const r = wrap.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) wrap.scrollIntoView({ block: r.height > innerHeight ? "start" : "end", behavior: "smooth" }); }
   const { W, LINE_H, nLines, perLine } = songStaffGeom;
   const linePx = svg.clientWidth * LINE_H / W;
   const vis = songTabOn ? 2 : 3;   // lines in view: without the tab they are lower, so one more fits
@@ -4012,5 +4014,6 @@ else (() => {
   else if (SONG_DIRECT) startSong(SONG_DIRECT);   // a lesson that links one melody opens it right away
 })();
 </script>
+<script src="fullscreen.js"></script>
 </body>
 </html>
