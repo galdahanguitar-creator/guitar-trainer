@@ -303,7 +303,8 @@ function judgeChord(h, pcs, spec, midi) {
   for (let n = LO; n <= HI; n++) {
     let v = a(n);
     // a note above the open 1st string that is also the 3rd or 5th partial of a sounding chord note is probably just that partial
-    if (n > 64 && !pcs.has(n % 12)) for (const d of [19, 28]) if (pcs.has((n - d + 120) % 12) && a(n - d) > 0.2) { v *= 0.45; break; }
+    // (a phone hears little of a low string's own note, so the exact note of the chord's fingering is enough without hearing it)
+    if (n > 64 && !pcs.has(n % 12)) for (const d of [19, 28]) if (pcs.has((n - d + 120) % 12) && (a(n - d) > 0.2 || (midi && midi.includes(n - d)))) { v *= 0.45; break; }
     if (v > pc[n % 12]) pc[n % 12] = v;
   }
   // An overtone can pose as a note in both directions, so the note's own fundamental has a say:
