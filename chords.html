@@ -496,7 +496,7 @@ const CHORDS = {
   D7: { he: 'רה 7', frets: 'xx0212', fingers: '000213' },
   B7: { he: 'סי 7', frets: 'x21202', fingers: '021304' },
   Fmaj7: { he: 'פה מז\'ור 7', frets: 'xx3210', fingers: '003210' },
-  F: { he: 'פה מז\'ור', frets: '133211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' },
+  F: { he: 'פה מז\'ור', frets: '133211', fingers: '134211' }, Am7: { he: 'לה מינור 7', frets: 'x02010' },
   // open strings, for picking exercises without a chord; named after the bass string
   o6: { he: 'מיתרים פתוחים', label: 'בס 6', frets: '0xx000', open: true },
   o5: { he: 'מיתרים פתוחים', label: 'בס 5', frets: 'x0x000', open: true },
@@ -524,6 +524,9 @@ function diagramSvg(k, badStrings, goldString) {
     if (f === '0') s += `<circle cx="${X(i)}" cy="16" r="6.5" fill="none" stroke="#4F5B6B" stroke-width="2"/>`;
     s += `<text x="${X(i)}" y="226" text-anchor="middle" font-size="14" fill="${red ? '#c0392b' : '#4F5B6B'}" font-weight="${red ? 700 : 400}">${6 - i}</text>`;
   }
+  // a barre: the same finger on the same fret across strings, drawn as one bar under the dots
+  const bar = c.fingers ? [...c.fingers].map((n, i) => n === '1' ? i : -1).filter(i => i >= 0) : [];
+  if (bar.length > 1 && bar.every(i => c.frets[i] === c.frets[bar[0]])) { const y = Y(+c.frets[bar[0]]) - 21; s += `<rect x="${X(bar[0]) - 14.5}" y="${y - 14.5}" width="${X(bar[bar.length - 1]) - X(bar[0]) + 29}" height="29" rx="14.5" fill="#2C3E5D"/>`; }
   for (let i = 0; i < 6; i++) {
     const f = +c.frets[i]; if (!f) continue;
     s += `<circle cx="${X(i)}" cy="${Y(f) - 21}" r="14.5" fill="${bad.has(6 - i) ? '#c0392b' : '#2C3E5D'}"/>` +
@@ -1101,6 +1104,10 @@ const Q4 = { 0: 'D', 2: 'D', 4: 'D', 6: 'D' }, LONG = { 0: 'D' };
 EX.im2 = bars('לפני הפזמון: פריטה למטה בכל פעימה, ובתיבות עם שני אקורדים מחליפים על 3. בתיבה האחרונה פריטה אחת שמצלצלת.', Q4, Q4, Q4, LONG);
 EX.im3 = bars('הפזמון: פריטה למטה בכל פעימה, ומחליפים אקורד על 3. שלוש פעמים, ואז הסיום.', ...Array(7).fill(Q4), LONG);
 EX.im4 = bars('כל השיר: בית (4 פעמים), לפני הפזמון, ופזמון. פריטה למטה בכל פעימה.', ...Array(19).fill(Q4), LONG, ...Array(7).fill(Q4), LONG);
+// week 8: F. Quarters with two eighths at the end; a long strum and two short ones
+EX.f2 = { s: { 0: 'D', 2: 'D', 4: 'D', 6: 'D', 7: 'U' }, how: 'רבע, רבע, רבע, שתי שמיניות: ↓ ↓ ↓ ↓↑.' };
+EX.h4 = { s: { 0: 'D', 4: 'D', 6: 'D' }, how: 'פריטה ארוכה על 1 (חצי תיבה), ואז רבע על 3 ורבע על 4: ↓ – ↓ ↓.' };
+EX.lib = { ...EX.h4, how: 'Let it be: בית פעמיים ואז פזמון. פריטה ארוכה על 1, ואז ↓ על 3 ו-↓ על 4.' };
 EX.k1 = { s: { 0: 'D', 4: 'D', 5: 'U', 6: 'D', 7: 'U' }, how: 'פריטה ארוכה על 1, ואז ארבע שמיניות על 3 ועל 4.' };
 // Picking, one string at a time: b = the bass string of the bar
 EX.p321 = { pick: true, s: { 0: 'b', 2: 3, 4: 2, 6: 1 }, how: 'פריטה חופשית: בס, 3, 2, 1. מיתר אחד בכל פעימה.' };
