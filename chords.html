@@ -452,7 +452,9 @@ const SLOT_FROM = 400, SLOT_TO = 470;
 const candsOf = k => CHORDS[k].open ? OPEN.slice() : [...new Set(CHORDS[k].midi.flatMap((m, i) => m === null ? [] : [m, OPEN[i]]))];
 class PluckSlot {
   // bass: a laptop microphone hardly hears its fundamental, so its overtones are not proof of another string
-  constructor(cands, want, at, bass) { this.want = want; this.bass = bass; this.at = at; this.det = new PickDetector(cands); this.ev = []; }
+  // chord: the chord's own notes. An open string that the chord frets cannot ring, so if it "is heard" exactly
+  // below the wanted note (string 1 E heard as open A: its 3rd overtone), that is the wanted string, not a mistake.
+  constructor(cands, want, at, bass, chord) { this.want = want; this.bass = bass; this.at = at; this.chord = chord || null; this.det = new PickDetector(cands); this.ev = []; }
   push(x, sr, now, level = 1) {
     if (now < this.at - SLOT_FROM || now > this.at + SLOT_TO) return;
     const e = this.det.push(x, sr, now, this.want, level); if (e) this.ev.push(e);
@@ -461,7 +463,8 @@ class PluckSlot {
   verdict(struck) {
     const c = struck === null ? this.at : struck, near = this.ev.filter(e => e.t > c - 200 && e.t < c + 200);
     if (near.some(e => e.hit)) return { k: 'hit' };
-    const o = near.filter(e => !e.unsure && e.gain >= 0.3 && e.midi !== this.want && !(this.bass && [12, 19, 24, 28, 31].includes(e.midi - this.want))).sort((a, b) => b.gain - a.gain)[0];
+    const under = e => this.chord && !this.chord.includes(e.midi) && [12, 19, 24, 28, 31].includes(this.want - e.midi);
+    const o = near.filter(e => !e.unsure && e.gain >= 0.3 && e.midi !== this.want && !under(e) && !(this.bass && [12, 19, 24, 28, 31].includes(e.midi - this.want))).sort((a, b) => b.gain - a.gain)[0];
     return o && struck !== null ? { k: 'other', midi: o.midi } : { k: struck === null ? 'none' : 'unclear' };
   }
 }
@@ -1130,7 +1133,7 @@ function setupGroove(R) {
     const k = chordAt(b, s), w = patAt(b)[s], o = { bar: b, s, w, off: (b * 2 * METER + s) * e, mark: null };
     if (mode === 'pick') {
       o.string = 6 - stringIn(k, w);
-      o.pluck = new PluckSlot(candsOf(k), CHORDS[k].midi[6 - o.string], 0, w === 'b');
+      o.pluck = new PluckSlot(candsOf(k), CHORDS[k].midi[6 - o.string], 0, w === 'b', CHORDS[k].open ? null : CHORDS[k].midi);
     }
     R.slots.push(o);
   }
