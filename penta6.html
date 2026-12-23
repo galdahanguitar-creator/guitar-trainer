@@ -2619,8 +2619,10 @@ function stopSongRun() {
   if (song) setGo(false);
 }
 
-// ── Sound: a plucked string (Karplus-Strong) and a metronome tick ──────────────
+// ── Sound: a plucked string (recorded; Karplus-Strong until that has loaded) and a metronome tick ──────────────
 function pluckBuffer(midi, sr) {
+  const real = window.SolGuitar && SolGuitar.buffer(midi, sr, 4.6);   // guitar-sound.js: a recorded guitar
+  if (real) return real;
   const key = midi + '@' + sr;
   if (pluckCache[key]) return pluckCache[key];
   const f = midiFreq(midi);
@@ -3297,6 +3299,7 @@ window.addEventListener('resize', () => { if (song) { songShownLine = -1; render
 
 function playCorrect() {
   try {
+    if (window.SolGuitar && SolGuitar.phrase([[72, 0, 0.18], [76, 0.16, 0.22], [79, 0.30, 0.38]], 0.35)) return;
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     // C5 → E5 → G5  (major chord arpeggio — bright and pleasant)
     [[523.25, 0, 0.18], [659.25, 0.16, 0.22], [783.99, 0.30, 0.38]].forEach(([f, t, dur]) => {
@@ -3317,6 +3320,7 @@ function playCorrect() {
 
 function playWrong() {
   try {
+    if (window.SolGuitar && SolGuitar.phrase([[52, 0, 0.22], [47, 0.16, 0.26]], 0.4)) return;
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     // Soft descending tone — 260→140 Hz, quiet and low
     const osc = ctx.createOscillator();
@@ -4018,6 +4022,7 @@ else (() => {
   else if (SONG_DIRECT) startSong(SONG_DIRECT);   // a lesson that links one melody opens it right away
 })();
 </script>
+<script src="guitar-sound.js"></script>
 <script src="fullscreen.js"></script>
 </body>
 </html>

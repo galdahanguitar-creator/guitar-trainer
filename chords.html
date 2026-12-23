@@ -1479,9 +1479,10 @@ function openGroove() {
   $('patterns').querySelectorAll('.chip').forEach(b => b.onclick = () => { stopRun(); stopDemo(); marks = []; chosen[mode] = +b.dataset.i; openRhythm(); });
 }
 
-// ═══ Example sound: plucked strings (Karplus-Strong) ═══
+// ═══ Example sound: plucked strings (recorded; Karplus-Strong until that has loaded) ═══
 let outCtx = null;
 function pluckWave(d, sr, m, from) {
+  if (window.SolGuitar && SolGuitar.ready) return SolGuitar.write(d, sr, m, from, 0.3);   // guitar-sound.js: a recorded guitar
   const N = Math.round(sr / (440 * Math.pow(2, (m - 69) / 12)) - 0.5), ring = new Float32Array(N);
   let prev = 0; for (let k = 0; k < N; k++) ring[k] = prev = prev * 0.5 + (Math.random() - 0.5);
   for (let t = Math.floor(from), k = 0; t < d.length; t++, k = (k + 1) % N) {
@@ -1548,6 +1549,7 @@ const first = URLP.get('mode');
 if (LESSON.length) { $('hear').textContent = '🔊 השמע את התרגיל'; openExercise(0); }
 else setMode(first === 'pick' || (SEQS.length && (first === 'rhythm' || first === 'strum')) ? first : 'one');
 </script>
+<script src="guitar-sound.js"></script>
 <script src="fullscreen.js"></script>
 </body>
 </html>
