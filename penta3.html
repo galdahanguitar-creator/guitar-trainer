@@ -1561,6 +1561,9 @@ let wrongMs        = 0;  // time the same wrong note has been held
 let lastWrong      = -1; // MIDI of last wrong note (-1 = none)
 let graceMs        = 0;  // grace time left after a new note is shown
 let lastFrameTime  = 0;  // performance.now() of the previous detection frame
+// Low notes (lowRangePitch) and a new pluck for a repeated note (attackFrame)
+let lowAnalyser = null, lowRaw = null, yinX = null, yinD = null;
+let attackMin = Infinity, attackHfMin = Infinity, attackSeen = true, needAttack = false, lastOkMidi = -1;
 
 // Sequence mode
 let seqNotes       = [];
@@ -2081,6 +2084,8 @@ function nextNote() {
     do { t = pick(); } while (targetNote && t.name === targetNote.name);
   }
   targetNote = t;
+  needAttack = t.midi === lastOkMidi;   // the same note again: only after a new pluck
+  if (needAttack && gameMode !== 'sequence') armAttack();   // not the "correct" sound that just played
 
   cooldown = false;
   confirmMs    = 0;
@@ -2137,6 +2142,7 @@ function nextNote() {
 function onCorrect() {
   if (cooldown) return;
   cooldown = true;
+  lastOkMidi = targetNote ? targetNote.midi : -1; armAttack();   // a pluck from here on counts for a repeated note
   scoreOk++;
   updateScore();
   if (gameMode !== 'sequence') playCorrect();
@@ -2439,6 +2445,7 @@ const SONG_IN_LAT_MS  = 30;    // the microphone hears a pluck about this much a
 const ONSET_RATIO     = 1.6;   // a new pluck: the level jumps this many times over the recent low
 const ONSET_MIN_RMS   = 0.008;
 const ONSET_GAP_MS    = 100;   // two plucks can't be closer than this
+const ONSET_LOOK_MS   = 100;   // the recent low is the lowest level in this span before the frame
 const PITCH_WIN_MS    = 350;   // after a pluck, look this long for the note's pitch
 const PITCH_HOLD_MS   = 50;    // the right pitch must show this long in that window
 
@@ -2687,7 +2694,7 @@ function startListen() {
 async function startStep() {
   if (!listening) await startMic();
   if (!listening) return;
-  stepSetAt = performance.now();
+  stepSetAt = performance.now(); armAttack();
   songRunning = true; setGo(true);
   stepStatus();
   renderSongStaff(); songBoard();
@@ -2702,11 +2709,11 @@ function stepFrame(freq, loud, dt, now) {
   const n = song.notes[songIdx];
   const prev = song.notes[songIdx - 1];
   // The same note again: the old one is still ringing, so wait for a new pluck
-  const needsPluck = prev && prev.midi === n.midi;
+  const needsPluck = prev && prev.midi === n.midi && !n.legato;   // a slur (h/p/s) is not picked
   if (freq > 0 && loud) {
     const det = freqToMidi(freq);
     if (det === n.midi) {
-      if (needsPluck && lastOnsetT <= stepSetAt) { confirmMs = 0; return; }
+      if (needsPluck && !attackSeen) { confirmMs = 0; return; }
       confirmMs += dt; wrongMs = 0;
       if (confirmMs >= CONFIRM_MS) stepCorrect(now);
     } else {
@@ -2724,7 +2731,7 @@ function stepCorrect(now) {
   songIdx++;
   while (songIdx < song.notes.length && song.notes[songIdx].tied) { songMarks[songIdx] = songMarks[songIdx - 1]; songIdx++; }
   confirmMs = 0; wrongMs = 0; lastWrong = -1; stepWrongShown = false;
-  stepSetAt = now;
+  stepSetAt = now; armAttack();
   if (songIdx >= song.notes.length) { finishSong(); return; }
   stepStatus();
   renderSongStaff(); songBoard();
@@ -3011,9 +3018,12 @@ function finishSong() {
 
 // ── Pluck detection (every microphone frame while a song is open) ──────────────
 function songFrame(freq, rms, loud, dt, now) {
-  onsetRms.push(rms);
-  if (onsetRms.length > 8) onsetRms.shift();
-  const low = Math.min(...onsetRms.slice(0, -1));
+  // The recent low over the last ONSET_LOOK_MS, not over 8 frames: at 60 fps (and slower) 8 frames reached
+  // back to before the pluck, so one pluck was often heard twice, about 0.1 s apart, and a repeated note
+  // could pass on the second one without being picked again
+  onsetRms.push({ t: now, v: rms });
+  while (onsetRms.length > 3 && now - onsetRms[0].t > ONSET_LOOK_MS) onsetRms.shift();
+  const low = Math.min(...onsetRms.slice(0, -1).map(o => o.v));
   const onset = onsetRms.length > 2 && rms > ONSET_MIN_RMS && rms > low * ONSET_RATIO && now - lastOnsetT > ONSET_GAP_MS;
   if (onset) lastOnsetT = now;
   if (!songRunning) return;
@@ -3341,8 +3351,9 @@ async function startMic() {
     analyser  = audioCtx.createAnalyser();
     analyser.fftSize = 2048; // smaller = faster on mobile
     earAnalyser = audioCtx.createAnalyser(); earAnalyser.fftSize = 8192;   // longer, so that a slow phone does not miss a click
+    lowAnalyser = audioCtx.createAnalyser(); lowAnalyser.fftSize = 8192;   // long window for the low notes (lowRangePitch)
     const src = audioCtx.createMediaStreamSource(micStream);
-    src.connect(analyser); src.connect(earAnalyser);
+    src.connect(analyser); src.connect(earAnalyser); src.connect(lowAnalyser);
     // iOS Safari: resume AudioContext after user gesture
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     listening = true;
@@ -3364,7 +3375,7 @@ function stopMic() {
   if (raf) cancelAnimationFrame(raf);
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-  analyser = null;
+  analyser = null; lowAnalyser = null;
   document.getElementById('mic-btn').textContent = '🎤 התחל: סול יקשיב לך';
   document.getElementById('mic-btn').classList.remove('on');
   document.body.classList.remove('listening');
@@ -3391,11 +3402,20 @@ function detectLoop() {
   document.getElementById('vol-bar').style.width = Math.min(rms * 400, 100) + '%';
   setListenLevel(Math.min(rms * 4, 1));
 
-  const freq = autoCorrelate(buf, audioCtx.sampleRate);
+  let freq = autoCorrelate(buf, audioCtx.sampleRate);
   const LOUD = rms > 0.004; // lowered for better low-string detection
+  // E2 to C3: a long window and YIN decide (see lowRangePitch). Higher notes are not touched.
+  let lowBuf = null;
+  if (LOUD && lowAnalyser && freq < LOW_CHECK_HZ) {
+    if (!lowRaw || lowRaw.length !== lowAnalyser.fftSize) lowRaw = new Float32Array(lowAnalyser.fftSize);
+    lowAnalyser.getFloatTimeDomainData(lowRaw);
+    const fLow = lowRangePitch(lowRaw, audioCtx.sampleRate, freq);
+    if (fLow > 0) { freq = fLow; lowBuf = lowRaw; }
+  }
+  attackFrame(rms, buf);
 
   if (checkActive) {
-    checkFrame(freq > 0 ? refinePitch(buf, audioCtx.sampleRate, freq) : freq, rms, LOUD, dt);
+    checkFrame(freq > 0 ? refinePitch(lowBuf || buf, audioCtx.sampleRate, freq) : freq, rms, LOUD, dt);
     raf = requestAnimationFrame(detectLoop);
     return;
   }
@@ -3437,7 +3457,9 @@ function detectLoop() {
 
     if (graceMs > 0) { /* the previous note may still be ringing: ignore */ }
     else if (!cooldown) {
-      if (midiMatch) {
+      if (midiMatch && needAttack && !attackSeen) {
+        confirmMs = 0;   // the same note as the last one, still ringing: wait for a new pluck
+      } else if (midiMatch) {
         confirmMs += dt;
         wrongMs = 0; lastWrong = -1;
         if (confirmMs >= CONFIRM_MS) onCorrect();
@@ -3457,6 +3479,85 @@ function detectLoop() {
   }
 
   raf = requestAnimationFrame(detectLoop);
+}
+
+// ── Low notes: E2 to C3 (MIDI 40-48), on the two low strings ────────────────────
+// autoCorrelate() hears only about 1.5 periods of the low E in its short window, and on an
+// electric guitar the second harmonic is often stronger than the note itself, so it took the
+// octave above (or nothing). For these notes only, a longer window (lowAnalyser) and YIN
+// (de Cheveigné & Kawahara, 2002). Everything above C3 keeps autoCorrelate() unchanged.
+const LOW_MIDI_MIN = 40, LOW_MIDI_MAX = 48;
+const LOW_CHECK_HZ = 400;   // a short-window reading below this may be a low note, or 2-3 times one
+const YIN_W_MS = 48, YIN_THR = 0.15;
+// The bottom of the dip near lag t (within 3% or 2 lags), between the lags: { t, v }
+function yinDip(t) {
+  const r = Math.max(2, Math.round(t * 0.03));
+  let m = -1;
+  for (let i = Math.max(1, Math.round(t) - r); i <= Math.min(yinD.length - 2, Math.round(t) + r); i++) if (m < 0 || yinD[i] < yinD[m]) m = i;
+  const x1 = yinD[m - 1], x2 = yinD[m], x3 = yinD[m + 1], a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+  return a > 0 ? { t: m, v: Math.max(0, x2 - b * b / (4 * a)) } : { t: m, v: x2 };
+}
+function lowRangePitch(raw, sr, fShort) {
+  const dec = Math.max(1, Math.round(sr / 24000)), s = sr / dec;   // about 24 kHz is plenty here
+  const maxLag = Math.ceil(s / 72) + 1, minLag = Math.max(2, Math.floor(s / 700));
+  const W = Math.round(s * YIN_W_MS / 1000), need = W + maxLag + 2;
+  if (raw.length < need * dec) return -1;
+  if (!yinX || yinX.length !== need) yinX = new Float32Array(need);
+  const start = raw.length - need * dec;   // the latest samples
+  for (let i = 0; i < need; i++) { let a = 0; for (let j = 0, k = start + i * dec; j < dec; j++) a += raw[k + j]; yinX[i] = a / dec; }
+  if (!yinD || yinD.length !== maxLag + 2) yinD = new Float32Array(maxLag + 2);
+  // Difference function, normalised by its running mean
+  let sum = 0; yinD[0] = 1;
+  for (let tau = 1; tau <= maxLag + 1; tau++) {
+    let d = 0;
+    for (let j = 0; j < W; j++) { const v = yinX[j] - yinX[j + tau]; d += v * v; }
+    sum += d;
+    yinD[tau] = sum > 0 ? d * tau / sum : 1;
+  }
+  // The first dip under the threshold (the shortest period), then down to its bottom
+  let tau = -1;
+  for (let t = minLag; t <= maxLag; t++) {
+    if (yinD[t] < YIN_THR) { while (t < maxLag && yinD[t + 1] < yinD[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return -1;
+  // A much deeper dip at twice that period: the dip found was the octave above (the second
+  // harmonic), and the note is the one below. A real higher note dips about as deep at both.
+  if (Math.round(tau * 2.06) <= maxLag) {
+    const d1 = yinDip(tau), d2 = yinDip(tau * 2);
+    if (d2.v < 0.4 * d1.v) tau = d2.t;
+  }
+  const x1 = yinD[tau - 1], x2 = yinD[tau], x3 = yinD[tau + 1];
+  const a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+  const T = a > 0 ? tau - b / (2 * a) : tau;
+  const f = s / T, midi = freqToMidi(f);
+  if (midi < LOW_MIDI_MIN || midi > LOW_MIDI_MAX) return -1;   // not a low note: the short window decides
+  // Not periodic at half (or a third) of the period, or far less than at the whole period: the
+  // octave above was the harmonic, not the note
+  const half = yinDip(T / 2).v, third = yinDip(T / 3).v;
+  const notHalf = half > 0.3 || x2 < 0.4 * half, notThird = third > 0.3 || x2 < 0.4 * third;
+  if (fShort <= 0) return (x2 < 0.1 && notHalf) ? f : -1;
+  const k = Math.round(fShort / f), cents = 1200 * Math.log2(fShort / (k * f));
+  if (k < 1 || k > 3 || Math.abs(cents) > 60) return -1;   // the short window heard something else: keep it
+  if (k === 2 && !notHalf) return -1;
+  if (k === 3 && !notThird) return -1;
+  return f;
+}
+
+// ── A new pluck ─────────────────────────────────────────────────────────────────
+// When the next note is the same as the one just played, the old one is still ringing, so it
+// counts only after a new pluck: since armAttack(), the level rose clearly above its lowest point,
+// or the bright part of the sound (the change from sample to sample, which a pick brings back at
+// once and a ringing string loses first) did. A string that is still ringing only fades.
+const ATTACK_RATIO = 1.6, ATTACK_HF_RATIO = 2.5, ATTACK_MIN_RMS = 0.004;
+function armAttack() { attackMin = attackHfMin = Infinity; attackSeen = false; }
+function attackFrame(rms, buf) {
+  if (attackSeen) return;
+  let hf = 0;
+  for (let i = buf.length - 1024; i < buf.length; i++) { const d = buf[i] - buf[i - 1]; hf += d * d; }
+  hf = Math.sqrt(hf / 1024);
+  if (rms < attackMin) attackMin = rms;
+  if (hf < attackHfMin) attackHfMin = hf;
+  if (rms > ATTACK_MIN_RMS && (rms > attackMin * ATTACK_RATIO || hf > attackHfMin * ATTACK_HF_RATIO)) attackSeen = true;
 }
 
 // Pitch detector — ACF with guitar-range focus, works on mobile (no zero-crossing dependency)
