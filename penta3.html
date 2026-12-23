@@ -589,32 +589,6 @@
   .chk-status.good { color: #3d8c40; font-weight: 700; }
   .chk-status ul { margin: 6px 20px 0 0; }
   .chk-hint { color: #4F5B6B; font-size: 0.9em; margin-bottom: 12px; }
-  #tuner-strings { display: flex; gap: 6px; direction: ltr; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
-  .tn-str {
-    min-width: 62px; text-align: center; padding: 6px 4px; border-radius: 8px;
-    border: 1.5px solid #DDE3EB; background: #F3F5F8; color: #4F5B6B; font-size: 0.82em; line-height: 1.3;
-  }
-  .tn-str b { display: block; font-size: 1.15em; color: #2C3E5D; }
-  .tn-str.active { border-color: #C9A84C; background: rgba(201,168,76,0.12); }
-  .tn-str.done { border-color: #3d8c40; background: rgba(61,140,64,0.1); }
-  .tn-str.done b { color: #3d8c40; }
-  #tuner-readout { text-align: center; padding: 6px 0 4px; }
-  #tuner-readout.idle { opacity: 0.45; }
-  #tuner-note { font-size: 2.4em; font-weight: 900; color: #2C3E5D; line-height: 1.1; min-height: 1.1em; }
-  .tuner-scale {
-    position: relative; height: 34px; margin: 10px auto 4px; max-width: 420px; direction: ltr;
-    background: linear-gradient(90deg, #F3F5F8 0%, #F3F5F8 42%, rgba(61,140,64,0.18) 42%, rgba(61,140,64,0.18) 58%, #F3F5F8 58%);
-    border: 1px solid #DDE3EB; border-radius: 8px;
-  }
-  .tuner-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #3d8c40; transform: translateX(-1px); }
-  #tuner-needle {
-    position: absolute; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; left: 50%;
-    background: #2C3E5D; transform: translateX(-3px); transition: left 0.1s, background 0.2s; display: none;
-  }
-  #tuner-needle.ok { background: #3d8c40; }
-  .tuner-labels { display: flex; justify-content: space-between; max-width: 420px; margin: 0 auto; direction: ltr; font-size: 0.78em; color: #4F5B6B; }
-  #tuner-msg { min-height: 1.5em; margin-top: 8px; font-weight: 700; color: #2C3E5D; }
-  #tuner-msg.ok { color: #3d8c40; }
   .chk-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid #DDE3EB; padding-top: 18px; margin-top: 10px; }
   .chk-link {
     display: block; margin: 18px auto 0; background: none; border: none; font-family: inherit;
@@ -624,7 +598,12 @@
 
   /* Tuner-only mode (?tuner=1): no page title, no "start practising" buttons */
   body.tuner-only h1, body.tuner-only .tagline, body.tuner-only .chk-actions { display: none; }
-  body.tuner-only #app { padding-top: 16px; }
+  body.tuner-only #app { padding-top: 8px; }
+  /* the headstock should fit a phone's screen without scrolling */
+  body.tuner-only .chk-sub, body.tuner-only .chk-hint, body.tuner-only .chk-step-head, body.tuner-only .meter-row { display: none; }
+  body.tuner-only .chk-step { border: 0; padding: 6px 0 0; text-align: center; }
+  body.tuner-only .chk-card { padding: 10px 10px 8px; } body.tuner-only .chk-btn { margin-bottom: 4px; }
+  body.tuner-only .chk-status ul { text-align: right; }
 
   /* ═══ Microphone problem help ═══ */
   #mic-help {
@@ -640,8 +619,6 @@
 
   @media (max-width: 600px) {
     .chk-card { padding: 16px 12px; }
-    #tuner-strings { flex-wrap: nowrap; gap: 4px; }
-    .tn-str { min-width: 0; flex: 1 1 0; font-size: 0.72em; padding: 5px 2px; }
   }
 
   /* ═══ Dec 2026: "סול מקשיב לך": clearer listening, big green flash, prominent score, one start button ═══ */
@@ -743,14 +720,8 @@
 
       <div class="chk-step">
         <div class="chk-step-head"><span class="chk-num">2</span> כיוון הגיטרה</div>
-        <p class="chk-hint">נגן כל מיתר פתוח בנפרד (בלי ללחוץ על סריג), וסובב את המפתח עד שהמיתר נהיה ירוק.</p>
-        <div id="tuner-strings"></div>
-        <div id="tuner-readout" class="idle">
-          <div id="tuner-note">—</div>
-          <div class="tuner-scale"><div class="tuner-center"></div><div id="tuner-needle"></div></div>
-          <div class="tuner-labels"><span>♭ נמוך</span><span>גבוה ♯</span></div>
-          <div id="tuner-msg"></div>
-        </div>
+        <p class="chk-hint">פרוט כל מיתר פתוח בנפרד (בלי ללחוץ על סריג), וסובב את המפתח שלו עד שהוא נהיה ירוק.</p>
+        <div id="tuner-box"></div>
       </div>
 
       <div class="chk-actions">
@@ -887,6 +858,7 @@
 
 </div>
 
+<script src="tuner.js"></script>
 <script>
 // ═══════════════════════════════════════════════
 //  URL PARAMS — lesson config
@@ -3415,14 +3387,14 @@ function detectLoop() {
 
   const pitchBuf = new Float32Array(pitchAnalyser.fftSize);
   pitchAnalyser.getFloatTimeDomainData(pitchBuf);
-  const freq = autoCorrelate(pitchBuf, audioCtx.sampleRate);
   const LOUD = rms > 0.004; // lowered for better low-string detection
 
   if (checkActive) {
-    checkFrame(freq > 0 ? refinePitch(buf, audioCtx.sampleRate, freq) : freq, rms, LOUD, dt);
+    checkFrame(pitchBuf, audioCtx.sampleRate, rms, LOUD, dt);
     raf = requestAnimationFrame(detectLoop);
     return;
   }
+  const freq = autoCorrelate(pitchBuf, audioCtx.sampleRate);
 
   if (gameMode === 'song') {
     if (songRunning && songMode === 'rhythm' && songEar) { const x = new Float32Array(earAnalyser.fftSize); earAnalyser.getFloatTimeDomainData(x); songEar.push(x, audioCtx.sampleRate, now); }
@@ -3491,7 +3463,7 @@ function detectLoop() {
 // The old one compared ~30 ms, under three cycles of the low E, so on an electric guitar, where the
 // overtone an octave up can be stronger than the note itself, E2-C3 were heard an octave too high.
 // Works at about 24 kHz (every other sample), so it costs a phone no more than the old one.
-function autoCorrelate(buf, sr) {
+function autoCorrelate(buf, sr, lowHz = 72) {
   const D = Math.max(1, Math.round(sr / 24000)), N = Math.floor(buf.length / D), rate = sr / D;
   const s = new Float32Array(N);
   let mean = 0, e = 0;
@@ -3500,7 +3472,7 @@ function autoCorrelate(buf, sr) {
   for (let i = 0; i < N; i++) { s[i] -= mean; e += s[i] * s[i]; }
   if (Math.sqrt(e / N) < 0.002) return -1;
 
-  const lo = Math.max(2, Math.floor(rate / 1320)), hi = Math.ceil(rate / 70), W = N - hi - 2;
+  const lo = Math.max(2, Math.floor(rate / 1320)), hi = Math.ceil(rate / (lowHz - 2)), W = N - hi - 2;
   if (W < hi) return -1;
   const v = new Float32Array(hi + 2);
   for (let lag = lo - 1; lag <= hi + 1; lag++) {
@@ -3517,7 +3489,7 @@ function autoCorrelate(buf, sr) {
     if (!peak(l) || v[l] < 0.88 * top) continue;       // the first peak nearly as high as the best: not an octave down
     const a = (v[l - 1] + v[l + 1] - 2 * v[l]) / 2, b = (v[l + 1] - v[l - 1]) / 2;
     const freq = rate / (a < 0 ? l - b / (2 * a) : l);
-    return freq >= 72 && freq <= 1320 ? freq : -1;
+    return freq >= lowHz && freq <= 1320 ? freq : -1;
   }
   return -1;
 }
@@ -3710,21 +3682,13 @@ function updateStringIndicator() {
 // ═══════════════════════════════════════════════
 
 const CHECK_KEY      = 'gt:setup-done';
-const TUNE_OK_CENTS  = 8;     // within this many cents counts as in tune
-const TUNE_HOLD_MS   = 500;   // hold it in tune this long to mark the string done
 const NO_SOUND_MS    = 6000;  // on the check screen: no sound this long → show tips
 const SILENT_HINT_MS = 12000; // while practising: no sound this long → offer the check
-const TUNER_NAMES    = ['מי גבוה','סי','סול','רה','לה','מי נמוך'];  // strings 1..6
 
 let checkActive     = false;
 let checkHeard      = false;
 let checkSilentMs   = 0;
 let checkTipsShown  = false;
-let tuneBuf         = [];
-let tuneString      = -1;
-let inTuneMs        = 0;
-let tunerQuietMs    = 0;
-let tunedStrings    = new Set();
 let silentMs        = 0;
 let silentHintShown = false;
 
@@ -3738,11 +3702,10 @@ function showCheck() {
   document.getElementById('check-screen').style.display = 'block';
   checkActive = true;
   checkHeard = false; checkSilentMs = 0; checkTipsShown = false;
-  tuneBuf = []; tuneString = -1; inTuneMs = 0; tunedStrings = new Set();
   document.getElementById('chk-mic-ok').textContent = '';
   setCheckStatus('הדפדפן יבקש רשות להשתמש במיקרופון. צריך לאשר.', false);
-  renderTunerStrings();
-  renderTuner(null);
+  Tuner.onTuned = updateCheckDone;
+  Tuner.reset();
   updateCheckMicBtn();
   updateCheckDone();
 }
@@ -3763,7 +3726,7 @@ function openCheckFromGame() {
 }
 
 async function checkToggleMic() {
-  if (listening) { stopMic(); renderTuner(null); }
+  if (listening) stopMic();
   else {
     await startMic();
     if (listening && !checkHeard) setCheckStatus('מקשיב… נגן מיתר כלשהו.', false);
@@ -3775,6 +3738,7 @@ function updateCheckMicBtn() {
   const b = document.getElementById('chk-mic-btn');
   b.textContent = listening ? '🔴 עצור מיקרופון' : '🎤 הפעל מיקרופון';
   b.classList.toggle('on', listening);
+  Tuner.listening(listening);
 }
 
 function setCheckStatus(html, good) {
@@ -3785,51 +3749,7 @@ function setCheckStatus(html, good) {
 
 function updateCheckDone() {
   const b = document.getElementById('chk-done');
-  b.textContent = tunedStrings.size === 6 ? '🎸 הגיטרה מכוונת! מתחילים לתרגל ←' : 'מתחילים לתרגל ←';
-}
-
-function renderTunerStrings() {
-  const c = document.getElementById('tuner-strings');
-  c.innerHTML = '';
-  for (let s = 6; s >= 1; s--) {   // low E on the left, like a real tuner
-    const d = document.createElement('div');
-    d.className = 'tn-str' + (tunedStrings.has(s) ? ' done' : '') + (tuneString === s ? ' active' : '');
-    d.innerHTML = '<b>' + (tunedStrings.has(s) ? '✓ ' : '') + s + '</b>' + TUNER_NAMES[s - 1];
-    c.appendChild(d);
-  }
-}
-
-// reading = null (nothing to show) or { string, cents } or { far: true }
-function renderTuner(reading) {
-  const box    = document.getElementById('tuner-readout');
-  const note   = document.getElementById('tuner-note');
-  const needle = document.getElementById('tuner-needle');
-  const msg    = document.getElementById('tuner-msg');
-  if (!reading) {
-    box.classList.add('idle');
-    note.textContent = '—';
-    needle.style.display = 'none';
-    msg.textContent = ''; msg.className = '';
-    return;
-  }
-  box.classList.remove('idle');
-  if (reading.far) {
-    note.textContent = '?';
-    needle.style.display = 'none';
-    msg.className = '';
-    msg.textContent = 'לא נשמע כמו מיתר פתוח. נגן מיתר אחד, בלי ללחוץ על סריג.';
-    return;
-  }
-  const c = reading.cents;
-  note.textContent = 'מיתר ' + reading.string + ' · ' + TUNER_NAMES[reading.string - 1];
-  needle.style.display = 'block';
-  needle.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
-  const ok = Math.abs(c) <= TUNE_OK_CENTS;
-  needle.classList.toggle('ok', ok);
-  msg.className = ok ? 'ok' : '';
-  if (ok) msg.textContent = 'מכוון ✓';
-  else if (c < 0) msg.textContent = (c < -50 ? 'נמוך מאוד' : 'קצת נמוך') + ': הדק את המיתר (הצליל צריך לעלות)';
-  else            msg.textContent = (c >  50 ? 'גבוה מאוד' : 'קצת גבוה') + ': שחרר את המיתר (הצליל צריך לרדת)';
+  b.textContent = Tuner.tuned.size === 6 ? '🎸 הגיטרה מכוונת! מתחילים לתרגל ←' : 'מתחילים לתרגל ←';
 }
 
 // Precise pitch for the tuner. autoCorrelate() is fine for "which note", but its
@@ -3867,7 +3787,7 @@ function median(a) {
   return s[Math.floor(s.length / 2)];
 }
 
-function checkFrame(freq, rms, loud, dt) {
+function checkFrame(pitchBuf, sr, rms, loud, dt) {
   document.getElementById('chk-vol-bar').style.width = Math.min(rms * 400, 100) + '%';
 
   // Step 1: does the microphone hear anything?
@@ -3890,43 +3810,8 @@ function checkFrame(freq, rms, loud, dt) {
     }
   }
 
-  // Step 2: tuner
-  if (loud) tunerQuietMs = 0;
-  if (freq > 0 && loud) {
-    tuneBuf.push(freq);
-    if (tuneBuf.length > 7) tuneBuf.shift();
-    const f = median(tuneBuf);
-    let best = -1, bestC = Infinity;
-    for (let s = 1; s <= 6; s++) {
-      const c = 1200 * Math.log2(f / midiFreq(OPEN_MIDI[s - 1]));
-      if (Math.abs(c) < Math.abs(bestC)) { bestC = c; best = s; }
-    }
-    if (Math.abs(bestC) > 350) {
-      inTuneMs = 0;
-      renderTuner({ far: true });
-      return;
-    }
-    if (best !== tuneString) { tuneString = best; inTuneMs = 0; renderTunerStrings(); }
-    if (Math.abs(bestC) <= TUNE_OK_CENTS) {
-      inTuneMs += dt;
-      if (inTuneMs >= TUNE_HOLD_MS && !tunedStrings.has(best)) {
-        tunedStrings.add(best);
-        renderTunerStrings();
-        updateCheckDone();
-      }
-    } else {
-      inTuneMs = 0;
-    }
-    renderTuner({ string: best, cents: bestC });
-  } else if (!loud) {
-    tuneBuf = []; inTuneMs = 0;
-    tunerQuietMs += dt;
-    if (tunerQuietMs >= 1000 && tuneString !== -1) {   // the string has stopped ringing
-      tuneString = -1;
-      renderTunerStrings();
-      renderTuner(null);
-    }
-  }
+  // Step 2: tuner (tuner.js)
+  Tuner.frame(pitchBuf, sr, rms, loud);
 }
 
 // ═══════════════════════════════════════════════
@@ -4007,7 +3892,7 @@ if (URLP.get('tuner') === '1') {
   document.body.classList.add('tuner-only');
   document.title = 'טיונר לגיטרה — סול';
   document.querySelector('.chk-title').textContent = 'טיונר לגיטרה';
-  document.querySelector('.chk-sub').textContent = 'הפעל את המיקרופון, נגן כל מיתר פתוח וכוון עד שהוא נהיה ירוק.';
+  document.querySelector('.chk-sub').textContent = 'הפעל את המיקרופון, פרוט מיתר פתוח וסובב את המפתח שלו עד שהוא נהיה ירוק.';
   showCheck();
 }
 // First visit on this device: check the microphone and tuning before practising
