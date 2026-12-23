@@ -147,6 +147,7 @@
   #debug .bars div { width: 24px; background: #9AA5B4; } #debug .bars div.in { background: #3d8c40; }
   #debug .lbl { display: flex; gap: 4px; justify-content: center; font-size: .75em; } #debug .lbl span { width: 24px; }
 </style>
+<link rel="stylesheet" href="landscape.css">
 </head>
 <body>
 <main id="app">
@@ -740,6 +741,7 @@ async function startRun() {
   $('go').textContent = '■ עצור'; $('go').classList.add('stop');
   say('הקשב לספירה', '', howTo());
   document.body.classList.add('running');
+  if (document.body.classList.contains('app') && innerWidth > innerHeight) scrollTo(0, 0);
   drawRhythm(0, -1); drawLane(); requestAnimationFrame(sweep);
 }
 function stopRun() {
@@ -1507,6 +1509,7 @@ function showDebug(r, off) {
 
 // ═══ Start ═══
 if (URLP.get('embed') === '1') document.body.classList.add('embed');
+if (URLP.get('app') === '1') document.body.classList.add('app', 'chords');   // inside the student app: landscape.css
 SET.forEach(k => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = k; b.onclick = () => chipTap(k); $('chords').append(b); });
 function setMode(m) {
   if (run || isRun()) stopRun();

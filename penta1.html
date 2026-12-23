@@ -689,6 +689,7 @@
     #listen-pill .dot, #mic-btn .dot { animation: none; }
   }
 </style>
+<link rel="stylesheet" href="landscape.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=block" rel="stylesheet">
 </head>
 <body>
@@ -903,6 +904,7 @@ const KEY_PC = (() => {
   return (base + acc + 12) % 12;
 })();
 if (EMBED) document.body.classList.add('embed');
+if (URLP.get('app') === '1') document.body.classList.add('app');   // inside the student app: landscape.css
 
 
 function buildModeToggle() {
@@ -2560,6 +2562,9 @@ function songBoard() {
 }
 
 function setGo(running) {
+  const was = document.body.classList.contains('song-running');
+  document.body.classList.toggle('song-running', running);
+  if (was !== running && appLandscape()) { scrollTo(0, 0); songShownLine = -1; followSongLine(); }
   const b = document.getElementById('song-go');
   b.textContent = running ? '■ עצור' : SONG_GO[songMode];
   b.classList.toggle('stop', running);
@@ -3236,6 +3241,8 @@ function drawSharp(svg, cx, cy, color, k) {
 
 // ── Long songs: show two lines at a time and keep the played line on top ──────
 let songStaffGeom = null, songShownLine = -1;
+// The student app with the phone on its side: while playing, the staff fills the screen (landscape.css)
+function appLandscape() { return document.body.classList.contains('app') && innerWidth > innerHeight && innerHeight <= 520; }
 function followSongLine() {
   const wrap = document.getElementById('song-staff-wrap');
   const svg = document.getElementById('song-staff');
@@ -3244,6 +3251,13 @@ function followSongLine() {
   if (songRunning && document.body.classList.contains("solfs")) { const r = wrap.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) wrap.scrollIntoView({ block: r.height > innerHeight ? "start" : "end", behavior: "smooth" }); }
   const { W, LINE_H, nLines, perLine } = songStaffGeom;
   const linePx = svg.clientWidth * LINE_H / W;
+  if (songRunning && appLandscape() && linePx) {
+    const room = Math.max(linePx + 10, innerHeight - (wrap.getBoundingClientRect().top + scrollY) - 6);
+    wrap.style.height = nLines * linePx + 10 > room ? Math.floor(room) + 'px' : '';
+    const line = Math.floor(song.notes[Math.min(songIdx, song.notes.length - 1)].dbar / perLine);
+    if (line !== songShownLine) { songShownLine = line; wrap.scrollTop = Math.round(line * linePx); }
+    return;
+  }
   const vis = songTabOn ? 2 : 3;   // lines in view: without the tab they are lower, so one more fits
   if (nLines <= vis || !linePx) { wrap.style.height = ''; songShownLine = -1; return; }
   wrap.style.height = Math.round(vis * linePx + 16) + 'px';   // 16 = top and bottom padding

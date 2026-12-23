@@ -1,0 +1,110 @@
+/* The student app (app.html) with the phone on its side. Loaded by index.html, penta1-8.html and chords.html.
+   Works only under body.app (?app=1, added by app.html), so the lessons on the site are not affected. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.app #app { max-width: none; width: 100%; padding: 6px 12px 12px; }
+
+  /* ── A song: the staff gets the screen; while playing only stop, status and score stay above it ── */
+  body.app.song-mode #app { position: relative; }
+  body.app.song-mode .topbar { position: absolute; top: 10px; left: 16px; margin: 0; padding: 0; width: auto; border: 0; }
+  body.app.song-mode .topbar > :not(.score-box) { display: none !important; }
+  body.app.song-mode:not(.song-running) .topbar { display: none; }
+  body.app.song-mode #song-panel { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 12px; }
+  body.app.song-mode #song-panel > * { flex: 0 0 auto !important; margin-top: 0; margin-bottom: 2px; }
+  body.app.song-mode #song-set { order: 0; }
+  body.app.song-mode .song-modes { order: 1; flex-wrap: nowrap; gap: 2px; }
+  body.app.song-mode .song-modes .mode-btn { padding: 8px 10px; }
+  body.app.song-mode #song-go { order: 2; width: auto; min-width: 130px; padding: 8px 20px; font-size: 1.05em; min-height: 42px; }
+  body.app.song-mode .song-speed { order: 3; }
+  body.app.song-mode .song-settings { order: 3; }
+  body.app.song-mode #song-help { display: none; }
+  body.app.song-mode #song-status { order: 4; }
+  body.app.song-mode #song-staff-wrap { order: 5; flex: 0 0 100% !important; max-width: none; margin: 2px 0 8px; padding: 4px 6px; }
+  body.app.song-running #song-set, body.app.song-running .song-modes, body.app.song-running .song-speed,
+  body.app.song-running .song-settings { display: none !important; }
+  body.app.song-running #song-panel { min-height: 48px; }
+  body.app.song-running #song-status { order: 1; min-height: 0; font-size: 1em; max-width: 45%; }
+
+  /* ── Practice on the neck: one row of buttons, one row with the note, and the whole neck under them ── */
+  body.app:not(.song-mode) #game-screen[style*="block"] { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  body.app:not(.song-mode) #game-screen > * { margin: 0; }
+  body.app:not(.song-mode) #seq-hud, body.app:not(.song-mode) #ordered-hud, body.app:not(.song-mode) #free-hud, body.app:not(.song-mode) #game-hud { flex: 0 0 auto; gap: 12px; padding: 4px 12px; font-size: .85em; }
+  body.app:not(.song-mode) #timer-wrap, body.app:not(.song-mode) #timer-wrap svg { width: 40px; height: 40px; }
+  body.app:not(.song-mode) .topbar { flex: 1 1 280px; padding: 0; flex-wrap: nowrap; }
+  body.app:not(.song-mode) .back-btn { padding: 6px 12px; }
+  body.app:not(.song-mode) #mic-btn { flex: 0 0 auto; width: auto; padding: 8px 18px; font-size: 1em; }
+  body.app:not(.song-mode) .prompt-card { flex: 1 1 60%; padding: 4px 12px; display: flex; align-items: center; gap: 10px; }
+  body.app:not(.song-mode) .prompt-body { flex: 1 1 auto; }
+  body.app:not(.song-mode) .prompt-label { display: none; }
+  body.app:not(.song-mode) .prompt-body { flex-direction: row; min-height: 0; }
+  body.app:not(.song-mode) #string-indicator { width: auto !important; height: 70px; }
+  body.app:not(.song-mode) #target-note { font-size: 2.4em; } body.app:not(.song-mode) .prompt-body > * { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; }
+  body.app:not(.song-mode) #staff-svg { max-height: 84px; margin: 0 auto !important; }
+  body.app:not(.song-mode) #detected-display { min-height: 0; margin: 0; }
+  body.app:not(.song-mode) #feedback-zone { flex: 0 1 28%; min-height: 0; } body.app:not(.song-mode) #feedback-msg { font-size: 1.15em; }
+  body.app:not(.song-mode) #fretboard-wrap { flex: 0 0 100%; padding: 4px 8px; }
+  body.app:not(.song-mode) #fb { max-height: max(130px, calc(100vh - 156px)); }
+  body.app:not(.song-mode) .meter-row, body.app:not(.song-mode) #penta-legend { flex: 0 0 100%; }
+
+  /* ── Tuner: the words and the scale beside the headstock ── */
+  body.app.tuner-only .chk-card { padding: 4px 8px; border: 0; }
+  body.app.tuner-only .chk-step { padding: 0; }
+  body.app.tuner-only .chk-step:first-of-type { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 4px; }
+  body.app.tuner-only .chk-btn { padding: 8px 22px; margin: 0; }
+  body.app.tuner-only .tnr { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto 1fr; align-items: center; justify-items: center; padding: 6px 12px; }
+  body.app.tuner-only .tnr-say { grid-area: 2 / 1; align-self: end; }
+  body.app.tuner-only .tnr-scale { grid-area: 3 / 1; }
+  body.app.tuner-only .tnr-foot { grid-area: 4 / 1; align-self: start; }
+  body.app.tuner-only .tnr svg { grid-area: 1 / 2 / -1 / 3; max-height: max(180px, calc(100vh - 88px)); }
+
+  /* ── One chord: the chord on one side, the buttons on the other ── */
+  body.app.chords #app > h1, body.app.chords #app > .tagline { display: none; }
+  body.app.chords .row { gap: 6px; margin-bottom: 6px; }
+  body.app.chords .chip { min-height: 40px; padding: 4px 12px; }
+  body.app.chords #hint { min-height: 0; margin-bottom: 4px; font-size: .92em; line-height: 1.35; }
+  body.app.chords #msg { font-size: 1.15em; }
+  body.app.chords #mic, body.app.chords #go, body.app.chords #next-ex { justify-self: center; margin: 2px 0 6px; padding: 9px 30px; }
+  body.app.chords #score, body.app.chords .foot { margin-top: 4px; }
+  body.app.chords:not(.rhythm) #app { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: repeat(9, auto) 1fr; column-gap: 16px; align-items: start; }
+  body.app.chords:not(.rhythm) #app > * { grid-column: 1; }
+  body.app.chords:not(.rhythm) #app > #card { grid-column: 2; grid-row: 1 / -1; margin: 0; padding: 8px 14px; }
+  body.app.chords:not(.rhythm) #mic { order: 1; } body.app.chords:not(.rhythm) #live { order: 2; }
+  body.app.chords:not(.rhythm) #app > .track { order: 3; width: 100%; margin-bottom: 8px; }
+  body.app.chords #pickhow, body.app.chords #chords { order: 4; }
+  body.app.chords:not(.rhythm) #score, body.app.chords:not(.rhythm) .foot, body.app.chords #debug { order: 5; }
+  body.app.chords:not(.pick):not(.rhythm) #card { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto 1fr; align-items: center; justify-items: center; }
+  body.app.chords:not(.pick) #name { grid-area: 1 / 1; align-self: end; } body.app.chords:not(.pick) #full { grid-area: 2 / 1; }
+  body.app.chords:not(.pick) #play { grid-area: 3 / 1; margin-top: 8px; }
+  body.app.chords:not(.pick) #diagram { grid-area: 1 / 2 / -1 / 3; }
+  body.app.chords #diagram { width: auto; height: min(236px, calc(100vh - 40px)); margin: 0 auto; }
+  /* picking: name and a small diagram on one line, the strings to pick under them */
+  body.app.chords.pick:not(.rhythm) #card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; }
+  body.app.chords.pick #name { font-size: 2em; grid-area: 1 / 1; } body.app.chords.pick #full { grid-area: 2 / 1; }
+  body.app.chords.pick #diagram { height: 96px; grid-area: 1 / 2 / 3 / 3; }
+  body.app.chords.pick #pattern { grid-area: 3 / 1 / 4 / 3; width: 100%; margin: 8px auto 6px; } body.app.chords.pick #play { grid-area: 4 / 1 / 5 / 3; }
+
+  /* ── Changes in time: now and next beside the start button, and the written bars across the whole width ── */
+  body.app.chords.rhythm #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  body.app.chords.rhythm #rhythm { display: contents; }
+  body.app.chords.rhythm #app > *, body.app.chords.rhythm #rhythm > * { grid-column: 1 / -1; }
+  body.app.chords.rhythm #help { grid-row: 1; } body.app.chords.rhythm #modes { grid-row: 2; }
+  body.app.chords.rhythm #app > #tabs, body.app.chords.rhythm #rhythm > #seqs { grid-area: 3 / 1; }
+  body.app.chords.rhythm #rhythm > #speeds { grid-area: 3 / 2; }
+  body.app.chords.rhythm #patterns { grid-row: 4; } body.app.chords.rhythm #lens, body.app.chords.rhythm #pickhow { grid-row: 5; }
+  body.app.chords.rhythm #rhythm > #board { grid-area: 6 / 1 / 9 / 2; }
+  body.app.chords.rhythm #rhythm > #go { grid-area: 6 / 2; } body.app.chords.rhythm #rhythm > #live { grid-area: 7 / 2; }
+  body.app.chords.rhythm #rhythm > #hear { grid-area: 8 / 2; margin: 0 auto; }
+  body.app.chords.rhythm #next-ex { grid-row: 9; }
+  body.app.chords.rhythm #count { grid-row: 10; } body.app.chords.rhythm #track { grid-row: 11; } body.app.chords.rhythm #tiles { grid-row: 12; }
+  body.app.chords.rhythm #report { grid-row: 13; } body.app.chords.rhythm #app > .track { grid-row: 14; width: 100%; } body.app.chords.rhythm .foot { grid-row: 15; }
+  /* now and next: the name beside a small diagram */
+  body.app.chords #board { gap: 8px; margin-bottom: 4px; }
+  body.app.chords #board > div { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; justify-content: center; align-items: center; column-gap: 12px; padding: 3px 6px; }
+  body.app.chords #board small { grid-area: 1 / 1; align-self: end; } body.app.chords #board h2 { grid-area: 2 / 1; align-self: start; font-size: 1.7em; }
+  body.app.chords #board svg { grid-area: 1 / 2 / 3 / 3; width: auto; height: 92px; }
+  body.app.chords #seqs { flex-wrap: nowrap; } body.app.chords #seqs label { white-space: nowrap; } body.app.chords #seq { min-width: 0; }
+  body.app.chords #tiles.staff { padding-top: 0; }
+  body.app.chords.running #app { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  body.app.chords.running #app > .track { display: none; }
+  body.app.chords.running #hint { font-size: .85em; line-height: 1.25; }
+  body.app.chords.running #count { font-size: 1.4em; margin: 0; }
+}
