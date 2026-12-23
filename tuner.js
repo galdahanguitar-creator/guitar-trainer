@@ -32,7 +32,7 @@ const Tuner = (() => {
   .tnr svg { width: 100%; max-width: 400px; height: auto; max-height: 440px; overflow: visible; }
   .tnr .peg { cursor: pointer; -webkit-tap-highlight-color: transparent; } .tnr .peg:focus { outline: none; }
   .tnr .knob { fill: #F6F1E4; stroke: #9C947F; stroke-width: 1.5; transition: fill .2s; }
-  .tnr .peg text { font: 500 17px Heebo, Arial, sans-serif; fill: #23302F; text-anchor: middle; } .tnr .peg .num { font-size: 13px; font-weight: 400; }
+  .tnr .peg text { font: 500 20px Heebo, Arial, sans-serif; fill: #23302F; text-anchor: middle; } .tnr .peg .num { font-size: 16px; font-weight: 400; }
   .tnr .peg.done .knob { fill: #BFE0C0; stroke: #2A6A3B; }
   .tnr .peg.act .knob { fill: #F2B632; stroke: #9A6B00; }
   .tnr .peg.act.ok .knob { fill: #2F8547; stroke: #1E5B30; } .tnr .peg.act.ok text { fill: #fff; }
@@ -41,6 +41,12 @@ const Tuner = (() => {
   .tnr-foot { text-align: center; line-height: 1.5; min-height: 64px; margin-top: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .tnr-foot button { font: inherit; font-weight: 500; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; padding: 8px 12px; }
   .tnr-foot button:focus-visible { outline: 3px solid #2B59C3; }
+  /* the tuner on its own (?tuner=1, also the popup in the lessons): the headstock shrinks so that everything fits without scrolling */
+  body.tuner-only .chk-title { display: none; }
+  body.tuner-only .tnr { padding: 10px 12px 6px; margin-bottom: 0; }
+  body.tuner-only .tnr-say { min-height: 66px; } body.tuner-only .tnr-foot { min-height: 0; margin-top: 6px; }
+  body.tuner-only .tnr-foot button { padding: 4px 12px; }
+  body.tuner-only .tnr svg { max-height: min(440px, max(270px, calc(100vh - 345px))); }
   @media (prefers-reduced-motion: reduce) { .tnr .knob { transition: none; } }`;
 
   const centsTo = (f, s) => 1200 * Math.log2(f / (440 * 2 ** ((OPEN[s] - 69) / 12)));
