@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>התו הראשון: סול מקשיב לך</title>
+<!-- A first taste of the trainer for someone who never read a note: open E, open B, then both together.
+     No frets, no clock, no tuning check: a string that is a little out of tune is accepted and named.
+     The listening (autoCorrelate, the times, the pluck finder) is copied from index.html: port changes. -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Noto+Music&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Heebo,Arial,sans-serif;color:#1F2B3D;background:#fff;line-height:1.5;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;margin:0 auto;padding:18px 18px 26px;text-align:center}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:6px}
+.dots i{width:34px;height:6px;border-radius:3px;background:#DCE2EA}.dots i.on{background:#C9A84C}.dots i.done{background:#2e7d32}
+#sol{height:170px;margin:0 auto -6px;display:block}
+@media(prefers-reduced-motion:no-preference){#sol.hop{animation:hop .5s ease-out}@keyframes hop{35%{transform:translateY(-16px)}70%{transform:translateY(0)}84%{transform:translateY(-5px)}}}
+h1{font-weight:900;font-size:31px;line-height:1.15;color:#2C3E5D;text-wrap:balance}
+#say{font-size:18px;color:#4F5B6B;margin:6px auto 12px;max-width:24em;min-height:54px;text-wrap:balance}
+#say.ok{color:#2e7d32;font-weight:700}#say.no{color:#B3391F;font-weight:500}
+svg{display:block;width:100%;height:auto}
+#neck{direction:ltr;margin:4px 0 10px}#staff{direction:ltr;max-width:420px;margin:0 auto 8px}
+.btn{display:block;width:100%;min-height:58px;border:0;border-radius:999px;background:#2C3E5D;color:#fff;font:700 20px/1.2 Heebo,Arial,sans-serif;padding:12px 22px;cursor:pointer;margin-top:12px;text-decoration:none}
+a.btn{display:grid;place-items:center}
+.btn:hover{background:#1E2B42}.btn.gold{background:#C9A84C;color:#1E2B42}.btn.gold:hover{background:#E3C27A}
+.link{background:none;border:0;font:500 17px Heebo,Arial,sans-serif;color:#2C3E5D;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px;min-height:44px}
+:focus-visible{outline:3px solid #C9A84C;outline-offset:3px}
+#level{height:6px;border-radius:3px;background:#EEF1F5;overflow:hidden;margin:4px auto 0;max-width:240px}#level i{display:block;height:100%;width:0;background:#C9A84C}
+.fine{font-size:15px;color:#4F5B6B;margin-top:10px}
+#help{text-align:right;background:#F3F5F8;border-radius:12px;padding:16px 18px;margin-top:14px;font-size:16px}#help b{color:#2C3E5D}#help ul{padding-right:20px;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <img id="sol" src="first/hi.png" alt="">
+  <h1 id="title">שני מיתרים, ואתם קוראים תווים</h1>
+  <p id="say" role="status" aria-live="polite">בלי ללחוץ על אף סריג. רק לפרוט, וסול מקשיב.</p>
+  <svg id="staff" viewBox="0 0 420 128" role="img" hidden></svg>
+  <svg id="neck" viewBox="0 0 480 176" role="img" hidden></svg>
+  <div id="level" hidden><i></i></div>
+  <button class="btn" id="go">🎤 יש לי גיטרה ביד</button>
+  <a class="btn gold" id="next" target="_blank" rel="noopener" href="https://solima.co.il/?p=237498" hidden>להמשיך ללמוד עם גל</a>
+  <button class="link" id="hear" hidden>🔊 איך זה נשמע?</button>
+  <p class="fine" id="fine">הדפדפן יבקש רשות להשתמש במיקרופון. הצליל נבדק במכשיר שלכם ולא נשלח לשום מקום.</p>
+  <div id="help" hidden></div>
+</div>
+<script src="guitar-sound.js"></script>
+<script>
+const $ = id => document.getElementById(id), vis = (id, on) => $(id).toggleAttribute('hidden', !on);   // an <svg> has no .hidden
+const OPEN = [64, 59, 55, 50, 45, 40], NAMES = ['מי הדק','סי','סול','רה','לה','מי העבה'];   // strings 1-6
+const NAME = { 64: 'מי', 59: 'סי' };
+const CONFIRM_MS = 133, WRONG_MS = 333, GRACE_MS = 417, PITCH_FFT = 4096, MAX_FRAME_MS = 50;       // as in index.html
+const ONSET_RATIO = 1.6, ONSET_MIN_RMS = 0.008, ONSET_GAP_MS = 100, ONSET_LOOK_MS = 130;
+const NEAR = 1.4;        // semitones: an open string this close to its note is that string, only out of tune
+const OFF = 0.35;        // from here we say it is out of tune
+const QUIET_MS = 9000;
+// [midi, beats]: two bars, open strings only
+const TUNE = [[64,1],[64,1],[59,1],[59,1],[64,1],[59,1],[64,2]];
+const STEPS = [
+  { notes: [[64,4]], title: 'זה התו מי', ask: 'פרטו על המיתר הדק ביותר, הכי קרוב לרצפה.' },
+  { notes: [[59,4]], title: 'וזה התו סי', ask: 'המיתר השני, ממש מעל הראשון. גם הוא פתוח.' },
+  { notes: TUNE, title: 'עכשיו שניהם ביחד', ask: 'נגנו את התווים משמאל לימין. בלי למהר, סול מחכה לכם.' },
+];
+const CHEERS = ['נכון! קראתם וניגנתם תו.', 'נכון! כבר שני תווים.'];
+
+let ctx = null, stream = null, an = null, pan = null, raf = 0, last = 0;
+let step = -1, idx = 0, busy = false, setAt = 0, confirmMs = 0, wrongMs = 0, lastWrong = 0, quiet = 0, deafUntil = 0;
+let onsetRms = [], lastOnsetT = 0, offs = { 64: [], 59: [] }, playing = [], timers = [];
+
+// Pitch detector: normalised autocorrelation (NSDF) over PITCH_FFT samples (~85 ms).
+// The old one compared ~30 ms, under three cycles of the low E, so on an electric guitar, where the
+// overtone an octave up can be stronger than the note itself, E2-C3 were heard an octave too high.
+// Works at about 24 kHz (every other sample), so it costs a phone no more than the old one.
+function autoCorrelate(buf, sr, lowHz = 72) {
+  const D = Math.max(1, Math.round(sr / 24000)), N = Math.floor(buf.length / D), rate = sr / D;
+  const s = new Float32Array(N);
+  let mean = 0, e = 0;
+  for (let i = 0; i < N; i++) { let v = 0; for (let k = 0; k < D; k++) v += buf[i * D + k]; s[i] = v / D; mean += s[i]; }
+  mean /= N;
+  for (let i = 0; i < N; i++) { s[i] -= mean; e += s[i] * s[i]; }
+  if (Math.sqrt(e / N) < 0.002) return -1;
+
+  const lo = Math.max(2, Math.floor(rate / 1320)), hi = Math.ceil(rate / (lowHz - 2)), W = N - hi - 2;
+  if (W < hi) return -1;
+  const v = new Float32Array(hi + 2);
+  for (let lag = lo - 1; lag <= hi + 1; lag++) {
+    let r = 0, m = 0;
+    for (let j = 0; j < W; j++) { const a = s[j], b = s[j + lag]; r += a * b; m += a * a + b * b; }
+    v[lag] = m > 0 ? 2 * r / m : 0;
+  }
+  const peak = l => v[l] > v[l - 1] && v[l] >= v[l + 1];
+  let start = lo, top = 0;
+  while (start < hi && v[start] > 0) start++;          // leave the peak at lag 0
+  for (let l = start; l <= hi; l++) if (peak(l) && v[l] > top) top = v[l];
+  if (top < 0.5) return -1;                            // no clear pitch: noise, or two notes mixed
+  for (let l = start; l <= hi; l++) {
+    if (!peak(l) || v[l] < 0.88 * top) continue;       // the first peak nearly as high as the best: not an octave down
+    const a = (v[l - 1] + v[l + 1] - 2 * v[l]) / 2, b = (v[l + 1] - v[l - 1]) / 2;
+    const freq = rate / (a < 0 ? l - b / (2 * a) : l);
+    return freq >= lowHz && freq <= 1320 ? freq : -1;
+  }
+  return -1;
+}
+
+function el(p, tag, at, text) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; p.appendChild(e); return e; }
+function sol(p) { const i = $('sol'), s = 'first/' + p + '.png'; if (!i.src.endsWith(s)) i.src = s; if (p === 'yes') { i.classList.remove('hop'); void i.offsetWidth; i.classList.add('hop'); } }
+function say(t, cls) { $('say').className = cls || ''; $('say').textContent = t; }
+function dots() { document.querySelectorAll('.dots i').forEach((d, i) => { d.className = i < step ? 'done' : i === step ? 'on' : ''; }); }
+
+// The staff: written an octave above the sound, as guitar music is
+function drawStaff(marks) {
+  const s = $('staff'), N = STEPS[Math.min(step, 2)].notes, one = N.length === 1, G = 13, B = 98; s.innerHTML = '';
+  for (let i = 0; i < 5; i++) el(s, 'line', { x1: 8, x2: 412, y1: B - i * G, y2: B - i * G, stroke: '#8893A3', 'stroke-width': 1.3 });
+  el(s, 'text', { x: 12, y: B - 1, 'font-size': 52, 'font-family': '"Noto Music","Segoe UI Symbol","Symbola",serif', fill: '#1F2B3D' }, '\u{1D11E}');
+  const X0 = 76, W = 330, total = N.reduce((a, n) => a + n[1], 0); let b = 0;
+  N.forEach(([m, d], i) => {
+    if (b === 4) { const x = X0 + W * b / total - 10; el(s, 'line', { x1: x, x2: x, y1: B - 4 * G, y2: B, stroke: '#8893A3', 'stroke-width': 1.3 }); }
+    const x = one ? 230 : X0 + 14 + W * b / total, y = B - (m === 64 ? 7 : 4) * G / 2, c = marks && marks[i] ? '#2e7d32' : '#1F2B3D';
+    if (!marks || !marks[i]) { if (i === idx && step < 3) el(s, 'rect', { x: x - 17, y: 26, width: 34, height: 88, rx: 8, fill: '#C9A84C', opacity: .28 }); }
+    const hollow = d >= 2;
+    el(s, 'ellipse', { cx: x, cy: y, rx: 8.4, ry: 6, fill: hollow ? '#fff' : c, stroke: c, 'stroke-width': hollow ? 2.6 : 1, transform: `rotate(-18 ${x} ${y})` });
+    if (d < 4) el(s, 'line', { x1: x - 8, x2: x - 8, y1: y + 2, y2: y + 42, stroke: c, 'stroke-width': 1.8 });
+    if (!one) el(s, 'text', { x, y: 18, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: c, 'font-family': 'Heebo,Arial' }, NAME[m]);
+    b += d;
+  });
+  el(s, 'line', { x1: 412, x2: 412, y1: B - 4 * G, y2: B, stroke: '#8893A3', 'stroke-width': 1.3 });
+  s.setAttribute('aria-label', 'התווים: ' + N.map(n => NAME[n[0]]).join(', '));
+}
+// The strings as the player sees them on the page: the thin one at the bottom, nearest the floor
+function drawNeck(ring, wrong) {
+  const s = $('neck'), N = STEPS[Math.min(step, 2)].notes, want = N[Math.min(idx, N.length - 1)][0]; s.innerHTML = '';
+  el(s, 'rect', { x: 0, y: 6, width: 480, height: 164, rx: 12, fill: '#D9A866' });
+  el(s, 'circle', { cx: 330, cy: 88, r: 74, fill: '#2A1710' }); el(s, 'circle', { cx: 330, cy: 88, r: 79, fill: 'none', stroke: '#A6402C', 'stroke-width': 5 });
+  for (let n = 6; n >= 1; n--) {
+    const y = 25 + (6 - n) * 25, on = OPEN[n - 1] === want, bad = wrong === n;
+    if (on && ring !== 'done') el(s, 'rect', { x: 0, y: y - 11, width: 480, height: 22, fill: '#fff', opacity: .55 });
+    el(s, 'line', { x1: 0, x2: 480, y1: y, y2: y, stroke: on ? (ring === 'ok' ? '#2e7d32' : '#2C3E5D') : bad ? '#B3391F' : '#F1E3C6', 'stroke-width': (on ? 3 : 0) + 1 + n * .55 });
+    if (on || bad) { const t = on ? NAME[want] : NAMES[n - 1], w = 26 + t.length * 11; el(s, 'rect', { x: 14, y: y - 15, width: w, height: 30, rx: 15, fill: on ? (ring === 'ok' ? '#2e7d32' : '#2C3E5D') : '#B3391F' }); el(s, 'text', { x: 14 + w / 2, y: y + 6, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#fff', 'font-family': 'Heebo,Arial' }, t); }
+  }
+  s.setAttribute('aria-label', 'שישה מיתרים. המיתר המסומן: ' + NAME[want]);
+}
+
+// ── microphone ──
+async function openMic() {
+  $('help').hidden = true;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Insecure' };
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();   // made inside the tap, for iPhones
+    if (ctx.state === 'suspended') ctx.resume();
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    if (ctx.state === 'suspended') await ctx.resume();
+    an = ctx.createAnalyser(); an.fftSize = 2048; pan = ctx.createAnalyser(); pan.fftSize = PITCH_FFT;
+    const src = ctx.createMediaStreamSource(stream); src.connect(an); src.connect(pan); last = 0; return true;
+  } catch (e) { micHelp(e && e.name); return false; }
+}
+function closeMic() { cancelAnimationFrame(raf); raf = 0; if (stream) stream.getTracks().forEach(t => t.stop()); stream = an = pan = null; }
+function micHelp(name) {
+  const own = '<a href="' + location.href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">פתחו את התרגיל בחלון נפרד</a>';
+  $('help').innerHTML = name === 'NotFoundError' ? '<b>לא נמצא מיקרופון.</b> אפשר לנסות מהטלפון.'
+    : name === 'NotReadableError' ? '<b>המיקרופון תפוס.</b> סגרו תוכנה אחרת שמשתמשת בו (זום, וואטסאפ) ונסו שוב.'
+    : name === 'Insecure' ? '<b>הדפדפן לא מאפשר מיקרופון כאן.</b> ' + own + ' ב-Chrome או ב-Safari.'
+    : '<b>הדפדפן חסם את המיקרופון.</b><ul><li>במחשב: לחצו על הסמל שליד כתובת האתר, אפשרו מיקרופון ורעננו.</li><li>באייפון: הגדרות, Safari, מיקרופון, אפשר.</li><li>באנדרואיד: הסמל שליד הכתובת, הרשאות, מיקרופון.</li></ul>' + own + ' אם זה לא עוזר.';
+  $('help').hidden = false; sol('hmm');
+}
+
+// ── listening ──
+function pluck(rms, now) {
+  if (now - lastOnsetT < ONSET_GAP_MS) { onsetRms = [{ t: now, rms }]; return; }
+  while (onsetRms.length > 1 && now - onsetRms[0].t > ONSET_LOOK_MS) onsetRms.shift();
+  const low = Math.min(...onsetRms.map(x => x.rms)); onsetRms.push({ t: now, rms });
+  if (rms > ONSET_MIN_RMS && rms > low * ONSET_RATIO) { lastOnsetT = now; onsetRms = [{ t: now, rms }]; }
+}
+function loop() {
+  if (!an) return;
+  raf = requestAnimationFrame(loop);
+  const now = performance.now(), dt = last ? Math.min(now - last, MAX_FRAME_MS) : 0; last = now;
+  const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); let r = 0; for (const v of b) r += v * v; r = Math.sqrt(r / b.length);
+  $('level').firstElementChild.style.width = Math.min(r * 400, 100) + '%';
+  if (now < deafUntil || busy) { onsetRms = []; return; }       // our own sound is not the player's
+  pluck(r, now);
+  const loud = r > 0.004;
+  if (!loud) { confirmMs = 0; quiet += dt; if (quiet > QUIET_MS) { quiet = 0; say('לא שומע אתכם עדיין. התקרבו קצת למכשיר ופרטו שוב.', 'no'); sol('listen'); } return; }
+  const p = new Float32Array(pan.fftSize); pan.getFloatTimeDomainData(p);
+  const f = autoCorrelate(p, ctx.sampleRate); if (f > 0) hearNote(69 + 12 * Math.log2(f / 440), dt, now);
+}
+function hearNote(m, dt, now) {
+  const N = STEPS[step].notes, want = N[idx][0], prev = idx ? N[idx - 1][0] : step === 1 ? 64 : 0;
+  quiet = 0;
+  if (Math.abs(m - want) <= NEAR) {
+    if (prev === want && lastOnsetT <= setAt) { confirmMs = 0; return; }   // the same note rings on: wait for a new pluck
+    confirmMs += dt; wrongMs = 0; if (confirmMs >= CONFIRM_MS) right(want, m - want, now);
+    return;
+  }
+  confirmMs = 0;
+  if (now - setAt < GRACE_MS || lastOnsetT <= setAt) return;               // something older still ringing
+  const k = Math.round(m); if (k !== lastWrong) { lastWrong = k; wrongMs = dt; return; }
+  wrongMs += dt; if (wrongMs < WRONG_MS) return;
+  wrongMs = 0; const i = OPEN.findIndex(o => Math.abs(m - o) <= NEAR);
+  sol('hmm'); drawNeck(null, i + 1);
+  say(i >= 0 ? `זה מיתר ${NAMES[i]}. חפשו את ${want === 64 ? 'הדק ביותר' : 'השני מלמטה'}.` : m > want && m < want + 13 ? 'כמעט. בלי ללחוץ על אף סריג, רק לפרוט.' : `לא התו הזה. פרטו על מיתר ${NAME[want]}.`, 'no');
+}
+function right(want, off, now) {
+  offs[want].push(off); confirmMs = wrongMs = 0; lastWrong = 0; setAt = now; idx++;
+  const N = STEPS[step].notes, marks = N.map((n, i) => i < idx);
+  sol('yes');
+  if (idx < N.length) { drawStaff(marks); drawNeck(); say(`${idx} מתוך ${N.length}`, 'ok'); return; }
+  busy = true; idx = N.length - 1; drawStaff(marks); drawNeck('ok');
+  if (step < 2) { say(CHEERS[step], 'ok'); later(() => show(step + 1), 1700); }
+  else { say('ניגנתם מהתווים, מההתחלה ועד הסוף.', 'ok'); later(finish, 1300); }
+}
+function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+function show(n) {
+  step = n; idx = 0; busy = false; confirmMs = wrongMs = quiet = 0; setAt = performance.now(); dots();
+  $('title').textContent = STEPS[n].title; say(STEPS[n].ask); sol('listen');
+  for (const i of ['staff', 'neck', 'level', 'hear']) vis(i, true);
+  for (const i of ['go', 'fine', 'next', 'help']) vis(i, false);
+  $('hear').textContent = '🔊 איך זה נשמע?'; drawStaff(); drawNeck();
+}
+function finish() {
+  closeMic(); step = 3; dots(); sol('yes'); $('title').textContent = 'ניגנתם את השורה הראשונה שלכם'; say('ככה היא נשמעת עם ליווי.');
+  vis('neck', false); vis('level', false); $('hear').hidden = true; $('go').hidden = false; $('go').textContent = '▶ לשמוע עם ליווי';
+  $('next').hidden = false;
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length, bad = [64, 59].filter(m => offs[m].length && Math.abs(mean(offs[m])) > OFF);
+  if (bad.length) { $('fine').hidden = false; $('fine').innerHTML = `שמעתי שמיתר ${bad.map(m => NAME[m]).join(' ומיתר ')} לא מכוון עד הסוף. <a href="index.html?tuner=1" target="_blank" rel="noopener">לכוון עכשיו</a>`; }
+  try { window.parent.postMessage({ type: 'solima-first-note-done' }, '*'); } catch (e) {}
+}
+
+// ── sound ──
+function hush() { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; }
+function note(m, t, len, gain) {
+  const b = SolGuitar.buffer(m, ctx.sampleRate, 4.6); if (!b) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(gain, t); g.gain.setValueAtTime(gain, t + len * .85); g.gain.linearRampToValueAtTime(0, t + len); s.start(t); s.stop(t + len + .02); playing.push(s);
+}
+async function hear() {
+  hush(); await SolGuitar.load(); const N = STEPS[step].notes, bt = .62, t0 = ctx.currentTime + .08; let b = 0;
+  N.forEach(([m, d]) => { note(m, t0 + b * bt, N.length === 1 ? 2 : d * bt, .8); b += d; });
+  deafUntil = performance.now() + (N.length === 1 ? 2 : b * bt) * 1000 + 450;
+}
+// the line twice over Em, C, Am, Em: low notes as a soft broken chord
+const BACK = [[40,47,52,55],[48,52,55,52],[45,52,57,52],[40,47,52,55]];
+let backOn = 0;
+async function backing() {
+  hush(); const me = ++backOn; await ctx.resume(); await SolGuitar.load(); const bt = .56, t0 = ctx.currentTime + .1; let b = 0;
+  for (let r = 0; r < 2; r++) TUNE.forEach(([m, d], i) => { note(m, t0 + b * bt, d * bt + .15, .85); const at = b; later(() => { if (me === backOn) drawStaff(TUNE.map((n, k) => k <= i)); }, (at * bt + .1) * 1000); b += d; });
+  BACK.forEach((c, i) => c.forEach((m, k) => note(m, t0 + (i * 4 + k) * bt, (4 - k) * bt, .5)));
+  [40, 47, 52, 55, 59, 64].forEach((m, k) => note(m, t0 + 16 * bt + k * .045, 3.6, .5));
+}
+$('go').onclick = async () => {
+  if (step === 3) { backing(); return; }
+  $('go').disabled = true; const ok = await openMic(); $('go').disabled = false;
+  if (ok) { try { window.parent.postMessage({ type: 'solima-first-note-start' }, '*'); } catch (e) {} show(0); loop(); } else $('go').textContent = '🎤 לנסות שוב';
+};
+$('hear').onclick = hear;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+</script>
+</body>
+</html>
