@@ -14,12 +14,21 @@ const Tuner = (() => {
   const HOLD_MS = 500;           // in tune this long: the string is done
   const KEEP_MS = 1300;          // the reading stays this long after the string stops ringing
   const LOW_HZ  = 55;            // a very slack low E, after changing strings
+  // Steadiness (Dec 2026): the needle used to follow every 17ms reading, so it jumped around.
+  const CLEAR     = 0.8;         // how clean a reading must be (0..1). Voices and room noise are below it
+  const ATTACK_MS = 110;         // right after a pluck the pitch is sharp and wobbly: not read
+  const WEAK      = 0.05;        // the string has died down below 5% of its pluck: the needle stays where it was
+  const JUMP      = 30;          // cents: a reading this far from the needle is believed only if it stays…
+  const JUMP_MS   = 160;         // …this long (the peg was turned, or a new pluck)
+  const SLOW_MS   = 320, FAST_MS = 90;   // how fast the needle follows: slowly when close, faster when the peg moves
+  const SWITCH_MS = 160;         // another string must be heard this long before the tuner moves to it
   const PEG  = { 4: [0, 86], 5: [0, 186], 6: [0, 286], 3: [1, 86], 2: [1, 186], 1: [1, 286] };   // [right side?, y]
   const NUTX = { 6: 160, 5: 176, 4: 192, 3: 208, 2: 224, 1: 240 };
 
   const T = { tuned: new Set(), onTuned: null };
   let on = false, lock = 0, string = 0, cents = 0, heard = false, ok = false, other = 0, far = false;
   let buf = [], okMs = 0, quietMs = 0, lastT = 0, box = null;
+  let lows = [], attackTo = 0, peak = 0, jumps = [], jumpMs = 0, pendS = 0, pendMs = 0, bar = null;
 
   const css = `
   .tnr { background: #DCE5E4; color: #23302F; border-radius: 12px; padding: 16px 12px 14px; display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
@@ -54,7 +63,14 @@ const Tuner = (() => {
 
   // One pitch: { string, cents }, { other } (not the chosen string but another one) or { far } (not an open string)
   function judge(f) {
-    if (!lock) { const s = nearest(f), c = centsTo(f, s); return Math.abs(c) > 350 ? { far: true } : { string: s, cents: c }; }
+    if (!lock) {
+      const s = nearest(f), c = centsTo(f, s);
+      if (Math.abs(c) > 100) {                                  // a phone may hear only the octave of a low string
+        const h = nearest(f / 2), ch = centsTo(f / 2, h);
+        if (h >= 4 && Math.abs(ch) < 60) return { string: h, cents: ch };
+      }
+      return Math.abs(c) > 350 ? { far: true } : { string: s, cents: c };
+    }
     let c = centsTo(f, lock);
     if (Math.abs(c - 1200) < 60) c -= 1200;                    // a phone may hear only the octave of a low string
     const glide = heard && Math.abs(c - cents) < 80;           // the same pluck, moving while the peg turns
@@ -62,7 +78,26 @@ const Tuner = (() => {
     if (!glide && n !== lock && Math.abs(centsTo(f, n)) < 40) return { other: n };
     return c > -900 && c < 300 ? { string: lock, cents: c } : { far: true };
   }
-  function clear() { buf = []; okMs = 0; heard = false; string = lock; cents = 0; ok = false; other = 0; far = false; }
+  function clear() { buf = []; okMs = 0; heard = false; string = lock; cents = 0; ok = false; other = 0; far = false; jumps = []; jumpMs = 0; pendS = 0; pendMs = 0; bar = null; }
+  // How clean the pitch is: 1 = a pure, steady note; noise and speech are lower
+  function clarity(x, f, sr) {
+    const L = Math.round(sr / f), W = x.length - L;
+    if (W < L) return 0;
+    let mean = 0; for (let i = 0; i < x.length; i++) mean += x[i]; mean /= x.length;
+    let r = 0, m = 0;
+    for (let j = 0; j < W; j++) { const a = x[j] - mean, b = x[j + L] - mean; r += a * b; m += a * a + b * b; }
+    return m > 0 ? 2 * r / m : 0;
+  }
+  // A new pluck: the level jumps well over its lowest point of the last 200ms
+  function pluck(rms, now, dt) {
+    peak *= Math.exp(-dt / 2500);                             // so that a softer pluck later is still heard
+    while (lows.length && now - lows[0].t > 200) lows.shift();
+    const low = lows.length ? Math.min(...lows.map(e => e.r)) : Infinity;
+    lows.push({ t: now, r: rms });
+    if (rms > 0.006 && rms > 2 * low) { attackTo = now + ATTACK_MS; peak = rms; lows = [{ t: now, r: rms }]; jumps = []; jumpMs = 0; return true; }
+    peak = Math.max(peak, rms);
+    return false;
+  }
   function choose(s) { lock = lock === s ? 0 : s; clear(); paint(); }
 
   T.reset = () => { T.tuned = new Set(); lock = 0; clear(); mount(); paint(); };
@@ -70,13 +105,30 @@ const Tuner = (() => {
   T.frame = (x, sr, rms, loud) => {
     on = true;
     const now = performance.now(), dt = Math.min(400, now - lastT); lastT = now;   // real time: a slow phone gives few frames
-    let f = loud ? autoCorrelate(x, sr, LOW_HZ) : -1;
+    pluck(rms, now, dt);
+    let f = loud && now >= attackTo && rms >= peak * WEAK ? autoCorrelate(x, sr, LOW_HZ) : -1;
+    if (f > 0) { f = refinePitch(x, sr, f); if (clarity(x, f, sr) < CLEAR) f = -1; }
     if (f > 0) {
-      const r = judge(f = refinePitch(x, sr, f));
+      const r = judge(f);
       if (r.string) {
-        if (r.string !== string || !heard) { buf = []; okMs = 0; ok = false; }
-        buf.push(r.cents); while (buf.length > (dt > 60 ? 3 : 7)) buf.shift();
-        string = r.string; cents = median(buf); heard = true; other = 0; far = false; quietMs = 0;
+        quietMs = 0; other = 0; far = false;
+        if (heard && r.string !== string) {                    // another string? only if it stays
+          if (r.string === pendS) pendMs += dt; else { pendS = r.string; pendMs = dt; }
+          if (pendMs < SWITCH_MS) { paint(); return; }
+        }
+        if (!heard || r.string !== string) {                   // a new string: start from this reading
+          string = r.string; cents = r.cents; buf = [r.cents]; okMs = 0; ok = false; heard = true; jumps = []; jumpMs = 0; pendS = 0; pendMs = 0; bar = null;
+        } else if (Math.abs(r.cents - cents) > JUMP) {         // far from the needle: a stray reading, unless it stays
+          if (jumps.length && Math.abs(r.cents - median(jumps)) > JUMP / 2) { jumps = []; jumpMs = 0; }
+          jumps.push(r.cents); jumpMs += dt;
+          if (jumpMs < JUMP_MS) { paint(); return; }
+          cents = median(jumps); buf = jumps.slice(-5); jumps = []; jumpMs = 0;
+        } else {
+          jumps = []; jumpMs = 0; pendS = 0; pendMs = 0;
+          buf.push(r.cents); while (buf.length > 5) buf.shift();
+          const m = median(buf), tau = Math.abs(m - cents) > 5 ? FAST_MS : SLOW_MS;
+          cents += (m - cents) * (1 - Math.exp(-dt / tau));
+        }
         ok = Math.abs(cents) <= (ok ? OK_OUT : OK_IN);
         okMs = ok ? okMs + dt : 0;
         if (okMs >= HOLD_MS && !T.tuned.has(string)) { T.tuned.add(string); if (T.onTuned) T.onTuned(); }
@@ -85,6 +137,7 @@ const Tuner = (() => {
     } else if ((heard || other || far) && (quietMs += dt) > KEEP_MS) clear();
     paint();
   };
+  T.peek = () => ({ string, cents, heard, ok, at: needle(), other, far });   // for tests
 
   function words() {
     if (!on) return ['כיוון הגיטרה', 'הפעל את המיקרופון ופרוט מיתר פתוח'];
@@ -112,6 +165,14 @@ const Tuner = (() => {
     });
     box.querySelector('.tnr-foot button').onclick = () => choose(lock);
   }
+  // Which of the 21 marks is lit. It moves to the next mark only when the reading is clearly past
+  // the middle between two marks, so a reading that wobbles on the border does not flicker.
+  function needle() {
+    if (!heard) return -1;
+    const want = Math.max(-10, Math.min(10, cents / 5));
+    if (bar === null || Math.abs(want - bar) > 0.75) bar = Math.round(want);
+    return ok ? 10 : 10 + (bar || Math.sign(cents));
+  }
   function paint() {
     if (!box) return;
     const w = words(); put('.tnr-n', w[0]); put('.tnr-m', w[1]);
@@ -123,7 +184,7 @@ const Tuner = (() => {
       p.setAttribute('aria-pressed', lock === s);
     });
     box.querySelectorAll('.st').forEach(l => l.setAttribute('stroke', heard && +l.dataset.s === string ? ok ? '#7BD68F' : '#F2B632' : '#D9CDB4'));
-    const at = !heard ? -1 : ok ? 10 : Math.max(0, Math.min(20, 10 + (Math.round(cents / 5) || Math.sign(cents))));
+    const at = needle();
     box.querySelectorAll('.tnr-scale i').forEach((e, i) => e.classList.toggle('on', i === at));
   }
   return T;

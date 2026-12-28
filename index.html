@@ -401,9 +401,9 @@
   .prompt-body.layout-basic #string-indicator {
     display: block !important;
     order: 1;
-    flex: 0 0 145px;
-    width: 145px !important;
-    height: 100px;
+    flex: 0 0 240px;
+    width: 240px !important;
+    height: 157px;
     max-width: none;
   }
   .prompt-body.layout-basic #note-display {
@@ -2288,6 +2288,9 @@ function drawBoard(state, played) {
   // state: null = hide dots, 'correct' = green, 'wrong' = show correct in green
   const svg = document.getElementById('fb');
   svg.innerHTML = '';
+  // Reading notes by strings: a lower neck, so that the strings card above it can be bigger (Dec 2026)
+  const BASIC = STAGE === 'basic';
+  const FH = BASIC ? 100 : FB.h;
 
   // Visible fret window. A single pentatonic position zooms in on its own frets,
   // so the shape stays readable on a phone.
@@ -2303,7 +2306,7 @@ function drawBoard(state, played) {
 
   // Responsive: scale fretboard to fit container
   const totalW = FB.x0 + W + 16;
-  const totalH = FB.y0 + FB.h + 28;
+  const totalH = FB.y0 + FH + 28;
   const containerW = (document.getElementById('fretboard-wrap').clientWidth || totalW) - 20;
   const scale = Math.min(1, containerW / totalW);
   svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
@@ -2311,12 +2314,12 @@ function drawBoard(state, played) {
   svg.style.height = Math.round(totalH * scale) + 'px';
 
   const fW = W / (HI - LO);                  // fret width
-  const sS = FB.h / 5;                         // string spacing
+  const sS = FH / 5;                         // string spacing
 
   // Wood background
-  svg.appendChild(svgEl('rect', { x:FB.x0-FB.nutW, y:FB.y0-4, width:W+FB.nutW+4, height:FB.h+8,
+  svg.appendChild(svgEl('rect', { x:FB.x0-FB.nutW, y:FB.y0-4, width:W+FB.nutW+4, height:FH+8,
     rx:5, fill:'#DDE3EB' }));
-  svg.appendChild(svgEl('rect', { x:FB.x0, y:FB.y0, width:W, height:FB.h,
+  svg.appendChild(svgEl('rect', { x:FB.x0, y:FB.y0, width:W, height:FH,
     fill:'#FFFFFF' }));
 
   // Inlay markers
@@ -2324,48 +2327,52 @@ function drawBoard(state, played) {
     const cx = fx(f);
     if (f === 12) {
       [-1,1].forEach(d => svg.appendChild(svgEl('circle',
-        { cx, cy: FB.y0 + FB.h/2 + d*sS, r:5, fill:'rgba(44,62,93,0.10)' })));
+        { cx, cy: FB.y0 + FH/2 + d*sS, r:5, fill:'rgba(44,62,93,0.10)' })));
     } else {
       svg.appendChild(svgEl('circle',
-        { cx, cy: FB.y0 + FB.h/2, r:5, fill:'rgba(44,62,93,0.10)' }));
+        { cx, cy: FB.y0 + FH/2, r:5, fill:'rgba(44,62,93,0.10)' }));
     }
   });
 
   // Fret wires
   for (let f = LO + 1; f <= HI; f++) {
     const x = FB.x0 + (f - LO) * fW;
-    svg.appendChild(svgEl('line', { x1:x, y1:FB.y0, x2:x, y2:FB.y0+FB.h,
+    svg.appendChild(svgEl('line', { x1:x, y1:FB.y0, x2:x, y2:FB.y0+FH,
       stroke:'#B8C2CF', 'stroke-width': f === 12 ? 3 : 2 }));
   }
 
   // Nut
   if (LO > 0) {   // not at the nut: a plain fret wire marks the left edge
-    svg.appendChild(svgEl('line', { x1:FB.x0, y1:FB.y0, x2:FB.x0, y2:FB.y0+FB.h, stroke:'#B8C2CF', 'stroke-width':2 }));
+    svg.appendChild(svgEl('line', { x1:FB.x0, y1:FB.y0, x2:FB.x0, y2:FB.y0+FH, stroke:'#B8C2CF', 'stroke-width':2 }));
   } else
-  svg.appendChild(svgEl('rect', { x:FB.x0-FB.nutW, y:FB.y0-2, width:FB.nutW, height:FB.h+4,
+  svg.appendChild(svgEl('rect', { x:FB.x0-FB.nutW, y:FB.y0-2, width:FB.nutW, height:FH+4,
     fill:'#2C3E5D', rx:2 }));
 
-  // Strings
+  // Strings (in the basic stage thicker, and the string of the note to play stands out)
   for (let s = 0; s < 6; s++) {
     const y = FB.y0 + s * sS;
-    const sw = 0.8 + s * 0.55;
+    const isTarget = BASIC && targetNote && targetNote.string === s + 1;
+    if (isTarget) svg.appendChild(svgEl('line', { x1:FB.x0-FB.nutW, y1:y, x2:FB.x0+W, y2:y,
+      stroke:'rgba(201,168,76,0.35)', 'stroke-width': 12 }));
+    const sw = isTarget ? 4.5 : BASIC ? 1.3 + s * 0.6 : 0.8 + s * 0.55;
     svg.appendChild(svgEl('line', { x1:FB.x0-FB.nutW, y1:y, x2:FB.x0+W, y2:y,
-      stroke:'#7D8A9C', 'stroke-width': sw }));
+      stroke: isTarget ? '#2C3E5D' : '#7D8A9C', 'stroke-width': sw }));
   }
 
   // Fret numbers
   for (let f = (LO === 0 ? 0 : LO + 1); f <= HI; f++) {
     const x = fx(f);
     svg.appendChild(svgEl('text',
-      { x, y: FB.y0+FB.h+20, 'text-anchor':'middle', fill:'#4F5B6B', 'font-size':11, 'font-family':'monospace' },
+      { x, y: FB.y0+FH+20, 'text-anchor':'middle', fill:'#4F5B6B', 'font-size':11, 'font-family':'monospace' },
       f.toString()));
   }
 
   // String labels (left)
   for (let s = 0; s < 6; s++) {
+    const isTarget = BASIC && targetNote && targetNote.string === s + 1;
     svg.appendChild(svgEl('text', {
       x: FB.x0-FB.nutW-6, y: FB.y0+s*sS+4,
-      'text-anchor':'end', fill:'#4F5B6B', 'font-size':11, 'font-family':'monospace'
+      'text-anchor':'end', fill: isTarget ? '#1E2B42' : '#4F5B6B', 'font-size':11, 'font-weight': isTarget ? 'bold' : 'normal', 'font-family':'monospace'
     }, STRING_SHORT[s]));
   }
 
@@ -3415,6 +3422,44 @@ function stopMic() {
   document.getElementById('vol-bar').style.width = '0%';
 }
 
+// ── Only a clear guitar note counts (Dec 2026) ──
+// Room noise and speech were read as notes ("you played C#, A…"), and the name under the note kept
+// changing. Now a sound counts only if its pitch is clean, it is well above the room's own noise,
+// it stays on one note without gliding (a voice glides), and nothing breaks it off.
+const NOTE_CLEAR   = 0.75;  // pitch clarity needed (autoCorrelate.clarity, 0..1)
+const NOTE_FLOOR_X = 3;     // this many times louder than the room's noise
+const NOTE_WOBBLE  = 35;    // cents: more than this up and down is a voice, not a string
+const NOTE_GAP_MS  = 70;    // a break this long, and the note starts counting from zero
+const SHOW_MS      = 200;   // a note is held this long before its name is shown
+let roomRms = 0.003, heldMidi = -1, heldMs = 0, heldLo = 0, heldHi = 0, heldGap = 1e9;
+
+// The room's noise level: follows quiet moments fast, and louder ones only very slowly
+function trackRoom(rms, dt) {
+  const k = rms < roomRms ? Math.min(1, dt / 300) : Math.min(1, dt / 10000);
+  roomRms = Math.min(0.05, Math.max(0.001, roomRms + (rms - roomRms) * k));
+}
+// One frame: is this a clear note, and how long has it held? Returns the note's midi, or -1.
+function clearNote(freq, rms, dt) {
+  trackRoom(rms, dt);
+  const clean = freq > 0 && rms > Math.max(0.004, roomRms * NOTE_FLOOR_X) && autoCorrelate.clarity >= NOTE_CLEAR;
+  if (!clean) {
+    heldGap += dt;
+    if (heldGap > NOTE_GAP_MS) { heldMidi = -1; heldMs = 0; }
+    return -1;
+  }
+  const m = freqToMidi(freq), c = 1200 * Math.log2(freq / midiFreq(m));
+  if (m === heldMidi && heldGap <= NOTE_GAP_MS) { heldMs += dt; heldLo = Math.min(heldLo, c); heldHi = Math.max(heldHi, c); }
+  else { heldMidi = m; heldMs = dt; heldLo = heldHi = c; }
+  heldGap = 0;
+  if (heldHi - heldLo > NOTE_WOBBLE) { heldMs = dt; heldLo = heldHi = c; }   // gliding: start again
+  return m;
+}
+// Can this note be played on the strings of this exercise? (only the basic stage picks strings)
+function inReach(midi) {
+  if (STAGE !== 'basic') return midi >= 40 && midi <= 64 + MAX_FRET;
+  return activeStrings().some(s => midi >= OPEN_MIDI[s - 1] && midi <= OPEN_MIDI[s - 1] + MAX_FRET);
+}
+
 function detectLoop() {
   if (!listening || !analyser) return;
 
@@ -3470,27 +3515,32 @@ function detectLoop() {
   // so short-ringing notes high on the neck were never accepted.)
   if (targetNote && graceMs > 0) graceMs -= dt;
 
-  if (freq > 0 && LOUD && targetNote) {
-    const detMidi = freqToMidi(freq);
+  const detMidi = clearNote(freq, rms, dt);
+  if (detMidi >= 0 && targetNote) {
     const detName = midiNote(detMidi);
     // Exact MIDI match — Math.round already gives ~±25 cent natural tolerance
     const midiMatch = detMidi === targetNote.midi;
     // Same note name but wrong octave?
     const sameNameWrongOctave = !midiMatch && (detName === targetNote.name);
 
-    let displayText = `מזוהה: ${detName}`;
-    if (sameNameWrongOctave) displayText += ' — אוקטבה שגויה!';
-    document.getElementById('detected-display').textContent = displayText;
+    // the name is shown only once the note has held, so small sounds don't flash names on the screen
+    if (heldMs >= SHOW_MS && !silentHintShown && (inReach(detMidi) || sameNameWrongOctave)) {
+      let displayText = `מזוהה: ${detName}`;
+      if (sameNameWrongOctave) displayText += ' — אוקטבה שגויה!';
+      const el = document.getElementById('detected-display');
+      if (el.textContent !== displayText) el.textContent = displayText;
+    }
 
     if (graceMs > 0) { /* the previous note may still be ringing: ignore */ }
     else if (!cooldown) {
+      if (heldMs <= dt) { confirmMs = 0; wrongMs = 0; }   // a new note (or it glided): count it from the start
       if (detMidi === prevMidi && lastOnsetT <= noteShownAt) {
         confirmMs = 0; wrongMs = 0;   // the previous note rings on: neither the next same note nor a mistake
       } else if (midiMatch) {
         confirmMs += dt;
         wrongMs = 0; lastWrong = -1;
         if (confirmMs >= CONFIRM_MS) onCorrect();
-      } else {
+      } else if (inReach(detMidi) || sameNameWrongOctave) {
         confirmMs = 0;
         if (detMidi === lastWrong) {
           wrongMs += dt;
@@ -3498,11 +3548,11 @@ function detectLoop() {
         } else {
           lastWrong = detMidi; wrongMs = dt;
         }
-      }
+      } else confirmMs = 0;   // a note these strings can't play: a sound in the room, not a mistake
     }
-  } else if (!LOUD) {
+  } else if (heldMidi < 0) {
     if (!cooldown) { confirmMs = 0; wrongMs = 0; }
-    if (!silentHintShown) document.getElementById('detected-display').textContent = '';
+    if (!silentHintShown && heldGap > 300) document.getElementById('detected-display').textContent = '';
   }
 
   raf = requestAnimationFrame(detectLoop);
@@ -3513,6 +3563,7 @@ function detectLoop() {
 // overtone an octave up can be stronger than the note itself, E2-C3 were heard an octave too high.
 // Works at about 24 kHz (every other sample), so it costs a phone no more than the old one.
 function autoCorrelate(buf, sr, lowHz = 72) {
+  autoCorrelate.clarity = 0;
   const D = Math.max(1, Math.round(sr / 24000)), N = Math.floor(buf.length / D), rate = sr / D;
   const s = new Float32Array(N);
   let mean = 0, e = 0;
@@ -3538,6 +3589,7 @@ function autoCorrelate(buf, sr, lowHz = 72) {
     if (!peak(l) || v[l] < 0.88 * top) continue;       // the first peak nearly as high as the best: not an octave down
     const a = (v[l - 1] + v[l + 1] - 2 * v[l]) / 2, b = (v[l + 1] - v[l - 1]) / 2;
     const freq = rate / (a < 0 ? l - b / (2 * a) : l);
+    autoCorrelate.clarity = v[l];                       // 1 = a clean, steady pitch
     return freq >= lowHz && freq <= 1320 ? freq : -1;
   }
   return -1;
@@ -3680,12 +3732,13 @@ function updateStringIndicator() {
   svg.innerHTML = '';
 
   // Fixed internal coordinate space — CSS/viewBox handles scaling
-  const W = 215, H = 122;
+  // (Dec 2026: taller, with thicker strings and bigger names, so the string to play is easy to see)
+  const W = 230, H = 150;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-  const yStart = 13, yStep = 17;
-  const lineX1 = 18, lineX2 = 112;
+  const yStart = 17, yStep = 23.2;
+  const lineX1 = 20, lineX2 = 112;
 
   svg.appendChild(svgEl('rect', { x:0, y:0, width:W, height:H, rx:10,
     fill:'#F3F5F8', stroke:'#DDE3EB', 'stroke-width':1 }));
@@ -3693,13 +3746,13 @@ function updateStringIndicator() {
   for (let i = 0; i < 6; i++) {
     const y = yStart + i * yStep;
     const isTarget = targetNote && (i + 1) === targetNote.string;
-    const col = isTarget ? '#2C3E5D' : '#B8C2CF';
-    const sw  = isTarget ? 3.5 : (0.65 + i * 0.28);
+    const col = isTarget ? '#2C3E5D' : '#A9B4C2';
+    const sw  = isTarget ? 6 : (1.4 + i * 0.5);
 
     if (isTarget) {
       svg.appendChild(svgEl('line', {
         x1: lineX1-2, y1: y, x2: lineX2+2, y2: y,
-        stroke:'rgba(201,168,76,0.28)', 'stroke-width':12
+        stroke:'rgba(201,168,76,0.35)', 'stroke-width':17
       }));
     }
 
@@ -3710,15 +3763,15 @@ function updateStringIndicator() {
 
     if (isTarget) {
       svg.appendChild(svgEl('polygon', {
-        points:`${lineX1-11},${y-5} ${lineX1-2},${y} ${lineX1-11},${y+5}`,
+        points:`${lineX1-15},${y-7} ${lineX1-3},${y} ${lineX1-15},${y+7}`,
         fill:'#2C3E5D'
       }));
     }
 
     svg.appendChild(svgEl('text', {
-      x: lineX2 + 9, y: y + 4,
+      x: lineX2 + 9, y: y + 5,
       fill: isTarget ? '#1E2B42' : '#4F5B6B',
-      'font-size': isTarget ? 15 : 12.5,
+      'font-size': isTarget ? 18 : 14,
       'font-weight': isTarget ? 'bold' : 'normal',
       'font-family': 'Segoe UI, Arial'
     }, `${i+1}. ${STRING_HE_FULL[i]}`));
