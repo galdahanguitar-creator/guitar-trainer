@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מאמן פנטטוני · מינור או מז'ור</title>
+<!--
+  penta9.html: an ear game for the pentatonic course lesson on minor and major.
+  The same box (position 1) is the minor pentatonic from one root and the major pentatonic from
+  the note a minor third above it (לה מינור = דו מז'ור). The trainer plays a short phrase in that box,
+  the student says whether it sounds minor or major, and the board then shows the box with both roots
+  and replays the phrase over either bass, to hear the same notes turn minor or major.
+  Parameters: embed=1 (no header, for a lesson), bass=0 (open with the bass off), keys=all (keys change
+  each round; default לה מינור / דו מז'ור only).
+-->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; background: #fff; color: #1F2124; direction: rtl; }
+  #app { width: 100%; max-width: 640px; margin: 0 auto; padding: 22px 14px 36px; }
+  h1 { font-size: 1.7em; font-weight: 900; color: #2C3E5D; text-align: center; margin-bottom: 4px; }
+  .tagline { color: #4F5B6B; font-size: 0.92em; text-align: center; margin-bottom: 18px; }
+  body.embed h1, body.embed .tagline { display: none; }
+
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1.5px solid #DDE3EB; border-radius: 999px; overflow: hidden; }
+  .seg button { background: #fff; border: 0; padding: 7px 14px; font: inherit; font-size: 0.85em; color: #4F5B6B; cursor: pointer; }
+  .seg button.on { background: #2C3E5D; color: #fff; font-weight: 700; }
+
+  .score { display: flex; justify-content: center; gap: 18px; font-size: 0.9em; color: #4F5B6B; margin-bottom: 12px; }
+  .score b { color: #2C3E5D; }
+
+  .card { background: #F3F5F8; border: 1.5px solid #DDE3EB; border-radius: 14px; padding: 18px 14px 16px; text-align: center; margin-bottom: 12px; }
+  .q { font-size: 1.15em; font-weight: 700; color: #2C3E5D; margin-bottom: 12px; min-height: 1.6em; }
+  #play { display: inline-flex; align-items: center; gap: 8px; padding: 13px 36px; background: #e94560; border: 0; color: #fff;
+    font: inherit; font-size: 1.05em; font-weight: 700; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 16px rgba(233,69,96,0.2); }
+  #play.playing { background: #2C3E5D; box-shadow: none; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .ans { background: #fff; border: 2px solid #DDE3EB; border-radius: 12px; padding: 14px 8px; font: inherit; cursor: pointer; line-height: 1.35; transition: all .15s; }
+  .ans .big { display: block; font-size: 1.35em; font-weight: 900; color: #2C3E5D; }
+  .ans .small { display: block; font-size: 0.8em; color: #4F5B6B; }
+  .ans:disabled { cursor: default; }
+  .ans:not(:disabled):hover { border-color: #2C3E5D; transform: translateY(-1px); }
+  .ans.right { border-color: #3d8c40; background: rgba(61,140,64,0.08); }
+  .ans.wrong { border-color: #c0392b; background: rgba(192,57,43,0.07); }
+  .ans.dim { opacity: .45; }
+  #fb-msg { font-size: 1.25em; font-weight: 700; min-height: 1.6em; margin-top: 12px; }
+  .ok { color: #3d8c40; } .bad { color: #c0392b; }
+
+  #reveal { display: none; }
+  #reveal.show { display: block; }
+  .board-wrap { background: #EEF1F5; border: 1.5px solid #DDE3EB; border-radius: 12px; padding: 12px 6px 8px; margin-bottom: 10px; direction: ltr; }
+  #fb { display: block; width: 100%; height: auto; }
+  .legend { display: flex; justify-content: center; gap: 14px; font-size: 0.8em; color: #4F5B6B; margin-top: 4px; direction: rtl; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-left: 4px; }
+  .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .rd { background: #fff; border: 2px solid #DDE3EB; border-radius: 12px; padding: 10px 8px; font: inherit; cursor: pointer; line-height: 1.35; }
+  .rd b { display: block; color: #2C3E5D; font-size: 1.05em; }
+  .rd span { display: block; font-size: 0.8em; color: #4F5B6B; }
+  .rd.on { border-color: #C9A84C; background: rgba(201,168,76,0.09); }
+  .rd .hear { margin-top: 6px; color: #e94560; font-weight: 700; font-size: 0.85em; }
+  .tip { font-size: 0.88em; color: #4F5B6B; text-align: center; margin: 4px 0 12px; line-height: 1.5; }
+  #next { display: block; margin: 0 auto; padding: 12px 40px; background: #2C3E5D; border: 0; color: #fff; font: inherit; font-weight: 700; font-size: 1em; border-radius: 30px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>מינור או מז'ור?</h1>
+  <p class="tagline">המאמן מנגן פרזה בתבנית אחת. מה שמעת: פרזה מינורית או מז'ורית?</p>
+
+  <div class="opts">
+    <div class="seg" id="seg-bass">
+      <button data-v="1" class="on">עם בס</button><button data-v="0">בלי בס</button>
+    </div>
+    <div class="seg" id="seg-keys">
+      <button data-v="one" class="on">לה מינור / דו מז'ור</button><button data-v="all">סולמות מתחלפים</button>
+    </div>
+  </div>
+
+  <div class="score">
+    <span>נכונות: <b id="sc-ok">0</b> מתוך <b id="sc-n">0</b></span>
+    <span>רצף: <b id="sc-run">0</b></span>
+    <span>שיא: <b id="sc-best">0</b></span>
+  </div>
+
+  <div class="card">
+    <div class="q" id="q">לחץ על נגן ותקשיב</div>
+    <button id="play">▶ נגן פרזה</button>
+    <div class="answers">
+      <button class="ans" data-a="minor" disabled><span class="big">מינורית</span><span class="small">נשמע כהה, נח על השורש המינורי</span></button>
+      <button class="ans" data-a="major" disabled><span class="big">מז'ורית</span><span class="small">נשמע בהיר, נח על השורש המז'ורי</span></button>
+    </div>
+    <div id="fb-msg"></div>
+  </div>
+
+  <div id="reveal">
+    <div class="board-wrap">
+      <svg id="fb" viewBox="0 0 360 190"></svg>
+      <div class="legend">
+        <span><i style="background:#C9A84C"></i>השורש</span>
+        <span><i style="background:#2C3E5D"></i>תו בתבנית</span>
+        <span><i style="background:#e94560"></i>התו שמתנגן</span>
+      </div>
+    </div>
+    <div class="tip" id="tip"></div>
+    <div class="readings">
+      <button class="rd" data-r="minor"><b id="rd-minor-t"></b><span id="rd-minor-s"></span><span class="hear">▶ הפרזה מעל בס מינורי</span></button>
+      <button class="rd" data-r="major"><b id="rd-major-t"></b><span id="rd-major-s"></span><span class="hear">▶ הפרזה מעל בס מז'ורי</span></button>
+    </div>
+    <button id="next">הפרזה הבאה ←</button>
+  </div>
+</div>
+
+<script src="guitar-sound.js"></script>
+<script>
+// ── Music ───────────────────────────────────────────────────────────────────────
+const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };          // midi of the open strings
+const NAMES = ['דו','דו♯','רה','מי♭','מי','פה','פה♯','סול','סול♯','לה','סי♭','סי'];
+// Position 1 of the pentatonic, as [string, frets above the minor root on string 6]
+const BOX = [[6,0],[6,3],[5,0],[5,2],[4,0],[4,2],[3,0],[3,2],[2,0],[2,3],[1,0],[1,3]];
+// Degree of each box note in the minor reading; the major reading renames it
+const MIN_DEG = { '6,0':'1','6,3':'♭3','5,0':'4','5,2':'5','4,0':'♭7','4,2':'1','3,0':'♭3','3,2':'4','2,0':'5','2,3':'♭7','1,0':'1','1,3':'♭3' };
+const TO_MAJ = { '1':'6', '♭3':'1', '4':'2', '5':'3', '♭7':'5' };
+// Minor roots on string 6 (fret) for "סולמות מתחלפים"; the major root is 3 frets up
+const ROOTS = [3, 5, 7, 8, 10];
+
+// Phrases: [string, fret offset, beats]. Minor ones lean on 1, ♭3, 5 of the minor and end on its root;
+// major ones lean on 1, 3, 5 of the major and end on its root. All use the same box notes.
+const PHRASES = {
+  minor: [
+    [[2,3,.5],[1,0,.5],[1,3,1],[1,0,.5],[2,3,.5],[2,0,1],[3,2,.5],[3,0,.5],[4,2,2]],
+    [[4,2,.5],[3,0,.5],[3,2,.5],[2,0,1.5],[3,2,.5],[3,0,.5],[4,2,2]],
+    [[1,0,1],[2,3,.5],[2,0,.5],[2,3,1],[2,0,.5],[3,2,.5],[3,0,1],[4,2,2]],
+    [[5,2,.5],[4,0,.5],[4,2,1],[3,0,.5],[4,2,.5],[4,0,.5],[5,2,.5],[6,0,2]],
+    [[3,0,.5],[3,2,.5],[2,0,.5],[3,2,.5],[3,0,1],[4,0,.5],[4,2,2]],
+    [[2,0,.5],[1,0,.5],[2,0,.5],[2,3,.5],[2,0,1],[3,0,1],[4,2,2]],
+  ],
+  major: [
+    [[3,0,.5],[3,2,.5],[2,0,1],[2,3,1],[2,0,.5],[3,2,.5],[3,0,2]],
+    [[1,3,1],[1,0,.5],[2,3,.5],[2,0,1],[3,2,.5],[2,0,.5],[3,0,2]],
+    [[6,3,.5],[5,0,.5],[5,2,.5],[4,0,.5],[5,2,.5],[5,0,.5],[6,3,2]],
+    [[2,0,.5],[2,3,.5],[1,0,.5],[2,3,.5],[2,0,.5],[3,2,.5],[2,0,1],[3,0,2]],
+    [[4,0,.5],[3,0,.5],[3,2,.5],[2,0,.5],[3,2,.5],[3,0,.5],[4,2,.5],[3,0,2]],
+    [[2,3,.5],[1,0,.5],[1,3,1],[2,3,.5],[2,0,.5],[2,3,1],[2,0,.5],[3,0,1.5]],
+  ],
+};
+const BEAT = 0.55;   // seconds
+
+const P = new URLSearchParams(location.search);
+if (P.get('embed') === '1') document.body.classList.add('embed');
+let withBass = P.get('bass') !== '0';
+let allKeys = P.get('keys') === 'all';
+
+let round = null;        // { type, phrase, r }
+let answered = false, shownReading = 'minor';
+let ok = 0, n = 0, run = 0, best = +(localStorage.getItem('solPenta9Best') || 0);
+
+// ── Sound ───────────────────────────────────────────────────────────────────────
+let ctx = null, voices = [], timers = [];
+const cache = {};
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function pluck(midi) {   // the recorded guitar (guitar-sound.js), or a plucked string until it has loaded
+  const sr = ctx.sampleRate;
+  const real = window.SolGuitar && SolGuitar.buffer(midi, sr, 4);
+  if (real) return real;
+  const key = midi + '@' + sr;
+  if (cache[key]) return cache[key];
+  const f = 440 * Math.pow(2, (midi - 69) / 12), len = Math.floor(sr * 4);
+  const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  const N = Math.max(2, Math.round(sr / f - 0.5)), ring = new Float32Array(N);
+  let prev = 0;
+  for (let i = 0; i < N; i++) { prev = prev * 0.5 + (Math.random() * 2 - 1) * 0.5; ring[i] = prev; }
+  for (let i = 0, idx = 0; i < len; i++) {
+    const a = ring[idx], b = ring[(idx + 1) % N];
+    d[i] = a * 0.7; ring[idx] = 0.996 * 0.5 * (a + b); idx = (idx + 1) % N;
+  }
+  return (cache[key] = buf);
+}
+function note(midi, t, len, gain) {
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = pluck(midi);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.setValueAtTime(gain, t + Math.max(0.02, len - 0.06));
+  g.gain.linearRampToValueAtTime(0, t + len);
+  s.connect(g); g.connect(ctx.destination);
+  s.start(t); s.stop(t + len + 0.03);
+  voices.push(s);
+}
+function stopAll() {
+  voices.forEach(v => { try { v.stop(); } catch (e) {} });
+  voices = []; timers.forEach(clearTimeout); timers = [];
+  document.getElementById('play').classList.remove('playing');
+  drawBoard(-1);
+}
+// Plays the round's phrase; bassType 'minor' / 'major' puts that root under it, null plays it bare.
+// light: mark each note on the board as it sounds (only once the answer is in).
+function playPhrase(bassType, light) {
+  stopAll(); audio();
+  const r = round.r, ph = round.phrase;
+  const t0 = ctx.currentTime + 0.12;
+  const total = ph.reduce((a, x) => a + x[2], 0) * BEAT;
+  if (bassType) {
+    const root = OPEN[6] + r + (bassType === 'major' ? 3 : 0) - 12;   // an octave under string 6
+    const end = total + 0.4;
+    const half = total > 5 * BEAT ? 4 * BEAT : 0;             // pluck the bass again on the second bar
+    const first = (half || end) - 0.02;
+    note(root, t0, first, 0.55); note(root + 7, t0, first, 0.2);
+    if (half) { note(root, t0 + half, end - half, 0.55); note(root + 7, t0 + half, end - half, 0.2); }
+  }
+  let at = 0;
+  ph.forEach(([s, off, beats], i) => {
+    const len = beats * BEAT * (i === ph.length - 1 ? 1.6 : 0.98);
+    note(OPEN[s] + r + off, t0 + at, len, 0.8);
+    if (light) timers.push(setTimeout(() => drawBoard(i), (t0 - ctx.currentTime + at) * 1000));
+    at += beats * BEAT;
+  });
+  const btn = document.getElementById('play');
+  btn.classList.add('playing');
+  timers.push(setTimeout(() => { btn.classList.remove('playing'); if (light) drawBoard(-1); }, (total + 0.9) * 1000));
+}
+
+// ── Board ───────────────────────────────────────────────────────────────────────
+function el(tag, attrs, text) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function drawBoard(playing) {
+  const svg = document.getElementById('fb');
+  if (!round) return;
+  svg.innerHTML = '';
+  const r = round.r, LO = r - 1, FRETS = 5;           // frets r-1 .. r+4 (shown from LO+1)
+  const x0 = 34, y0 = 18, w = 310, h = 140, fw = w / FRETS, ss = h / 5;
+  const fx = f => x0 + (f - LO - 0.5) * fw;
+  const sy = s => y0 + (s - 1) * ss;                    // string 1 on top, like tab
+  svg.appendChild(el('rect', { x: x0, y: y0, width: w, height: h, fill: '#fff' }));
+  [3,5,7,9,12,15].filter(f => f > LO && f <= LO + FRETS).forEach(f =>
+    svg.appendChild(el('circle', { cx: fx(f), cy: y0 + h / 2, r: 5, fill: 'rgba(44,62,93,0.10)' })));
+  for (let i = 0; i <= FRETS; i++)
+    svg.appendChild(el('line', { x1: x0 + i * fw, y1: y0, x2: x0 + i * fw, y2: y0 + h, stroke: '#B8C2CF', 'stroke-width': 2 }));
+  for (let s = 1; s <= 6; s++) {
+    svg.appendChild(el('line', { x1: x0, y1: sy(s), x2: x0 + w, y2: sy(s), stroke: '#7D8A9C', 'stroke-width': 0.8 + (s - 1) * 0.5 }));
+    svg.appendChild(el('text', { x: x0 - 14, y: sy(s) + 4, 'text-anchor': 'middle', fill: '#4F5B6B', 'font-size': 11 }, String(s)));
+  }
+  for (let f = LO + 1; f <= LO + FRETS; f++)
+    svg.appendChild(el('text', { x: fx(f), y: y0 + h + 18, 'text-anchor': 'middle', fill: '#4F5B6B', 'font-size': 11, 'font-family': 'monospace' }, String(f)));
+  const cur = playing >= 0 ? round.phrase[playing] : null;
+  BOX.forEach(([s, off]) => {
+    const k = s + ',' + off, deg = shownReading === 'minor' ? MIN_DEG[k] : TO_MAJ[MIN_DEG[k]];
+    const isRoot = deg === '1', on = cur && cur[0] === s && cur[1] === off;
+    const fill = on ? '#e94560' : isRoot ? '#C9A84C' : '#2C3E5D';
+    svg.appendChild(el('circle', { cx: fx(r + off), cy: sy(s), r: on ? 13 : 11.5, fill }));
+    svg.appendChild(el('text', { x: fx(r + off), y: sy(s) + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': 11, 'font-weight': 700 }, deg));
+  });
+}
+
+// ── Game ────────────────────────────────────────────────────────────────────────
+function keyNames(r) {
+  const minRoot = (OPEN[6] + r) % 12, majRoot = (minRoot + 3) % 12;
+  return { min: NAMES[minRoot], maj: NAMES[majRoot] };
+}
+function newRound() {
+  const type = Math.random() < 0.5 ? 'minor' : 'major';
+  const list = PHRASES[type];
+  let phrase;
+  do phrase = list[Math.floor(Math.random() * list.length)]; while (round && list.length > 1 && phrase === round.phrase);
+  const r = allKeys ? ROOTS[Math.floor(Math.random() * ROOTS.length)] : 5;
+  round = { type, phrase, r };
+  answered = false; shownReading = type;
+  document.querySelectorAll('.ans').forEach(b => { b.className = 'ans'; b.disabled = true; });
+  document.getElementById('fb-msg').textContent = '';
+  document.getElementById('fb-msg').className = '';
+  document.getElementById('reveal').classList.remove('show');
+  document.getElementById('q').textContent = 'לחץ על נגן ותקשיב';
+  document.getElementById('play').textContent = '▶ נגן פרזה';
+}
+function onPlay() {
+  if (!round) newRound();
+  playPhrase(withBass ? round.type : null, answered);
+  document.getElementById('play').textContent = '▶ שוב';
+  if (!answered) {
+    document.querySelectorAll('.ans').forEach(b => b.disabled = false);
+    document.getElementById('q').textContent = 'מינורית או מז\'ורית?';
+  }
+}
+function onAnswer(a) {
+  if (answered) return;
+  answered = true; n++;
+  const right = a === round.type;
+  if (right) { ok++; run++; if (run > best) { best = run; localStorage.setItem('solPenta9Best', best); } } else run = 0;
+  document.querySelectorAll('.ans').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.a === round.type) b.classList.add('right');
+    else if (b.dataset.a === a) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  const k = keyNames(round.r);
+  const name = round.type === 'minor' ? k.min + ' מינור' : k.maj + ' מז\'ור';
+  const m = document.getElementById('fb-msg');
+  m.textContent = (right ? 'נכון! ' : 'לא הפעם. ') + 'זו הייתה פרזה ב' + name;
+  m.className = right ? 'ok' : 'bad';
+  document.getElementById('q').textContent = '';
+  updateScore(); showReveal();
+}
+function showReveal() {
+  const k = keyNames(round.r), r = round.r;
+  document.getElementById('rd-minor-t').textContent = k.min + ' מינור';
+  document.getElementById('rd-minor-s').textContent = 'שורש: סריג ' + r + ' במיתר 6';
+  document.getElementById('rd-major-t').textContent = k.maj + ' מז\'ור';
+  document.getElementById('rd-major-s').textContent = 'שורש: סריג ' + (r + 3) + ' במיתר 6';
+  document.getElementById('tip').textContent =
+    'אותה תבנית, אותם תווים. מה שמשתנה הוא התו שהפרזה נחה עליו: ' + k.min + ' (מינור) או ' + k.maj +
+    ' (מז\'ור). לחץ על כל אחת מהאפשרויות כדי לשמוע את אותה פרזה מעל בס אחר.';
+  setReading(round.type);
+  document.getElementById('reveal').classList.add('show');
+}
+function setReading(t) {
+  shownReading = t;
+  document.querySelectorAll('.rd').forEach(b => b.classList.toggle('on', b.dataset.r === t));
+  drawBoard(-1);
+}
+function updateScore() {
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-n').textContent = n;
+  document.getElementById('sc-run').textContent = run;
+  document.getElementById('sc-best').textContent = best;
+}
+function seg(id, val, set) {
+  const box = document.getElementById(id);
+  box.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === val);
+    b.onclick = () => { box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b.dataset.v); };
+  });
+}
+seg('seg-bass', withBass ? '1' : '0', v => { withBass = v === '1'; });
+seg('seg-keys', allKeys ? 'all' : 'one', v => { allKeys = v === 'all'; stopAll(); newRound(); });
+document.getElementById('play').onclick = onPlay;
+document.querySelectorAll('.ans').forEach(b => b.onclick = () => onAnswer(b.dataset.a));
+document.querySelectorAll('.rd').forEach(b => b.onclick = () => { setReading(b.dataset.r); playPhrase(b.dataset.r, true); });
+document.getElementById('next').onclick = () => { stopAll(); newRound(); onPlay(); };
+updateScore(); newRound();
+</script>
+<script src="fullscreen.js"></script>
+</body>
+</html>
